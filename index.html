@@ -3773,6 +3773,41 @@
     if (m) { var y2 = t.match(/(20\d{2})/); return { month: short[m[2]], year: y2 ? parseInt(y2[1], 10) : null }; }
     return null;
   }
+  // Todos los meses que nombra un texto, en orden, cada uno con su año: «DICIEMBRE 2026 + ENERO 2027»
+  // → [dic 2026, ene 2027]. Un mes sin año toma el del mes siguiente que lo tenga (o el anterior).
+  function monthsFromText(s) {
+    var t = normText(s), found = [];
+    var re = /(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)(?=[^a-z]|$)/g, m;
+    var idxOf = { ene: 0, feb: 1, mar: 2, abr: 3, may: 4, jun: 5, jul: 6, ago: 7, sep: 8, set: 8, setiembre: 8, oct: 9, nov: 10, dic: 11 };
+    MONTH_NAMES.forEach(function (n, i) { idxOf[normText(n)] = i; });
+    while ((m = re.exec(t))) {
+      if (m.index > 0 && /[a-z]/.test(t.charAt(m.index - 1))) continue;
+      found.push({ month: idxOf[m[1]], year: null, pos: m.index, end: m.index + m[1].length });
+    }
+    found.forEach(function (f, i) {
+      var until = i + 1 < found.length ? found[i + 1].pos : t.length;
+      var y = t.slice(f.end, until).match(/(20\d{2})|(?:^|[^0-9])(\d{2})(?![0-9])/);
+      if (y) f.year = y[1] ? parseInt(y[1], 10) : 2000 + parseInt(y[2], 10);
+    });
+    for (var i = found.length - 2; i >= 0; i--) if (found[i].year === null && found[i + 1].year !== null) found[i].year = found[i + 1].month > found[i].month ? found[i + 1].year : found[i + 1].year - 1;
+    for (var j = 1; j < found.length; j++) if (found[j].year === null && found[j - 1].year !== null) found[j].year = found[j].month < found[j - 1].month ? found[j - 1].year + 1 : found[j - 1].year;
+    // «2026-27» / «2026/27»: el primer año para los meses hasta diciembre, el segundo después del cambio de año
+    var span = t.match(/(20\d{2})\s*[-\/]\s*(\d{2})(?![0-9])/);
+    if (span && found.length > 1 && +span[2] === (+span[1] + 1) % 100) {
+      var y0 = +span[1];
+      found.forEach(function (f, i) { if (i > 0 && f.month < found[i - 1].month) y0 = +span[1] + 1; f.year = y0; });
+    }
+    return found.map(function (f) { return { month: f.month, year: f.year }; });
+  }
+  // Festivos: el planning pone el motivo en la fila (sombreada) en vez de nombres: «LA INMACULADA», «NAVIDAD»…
+  var HOLIDAY_WORDS = /(navidad|nadal|ano nuevo|any nou|reyes|reis|inmaculada|immaculada|constitucion|sant esteve|san esteban|viernes santo|divendres sant|lunes de pascua|dilluns de pasqua|pascua|pasqua|sant joan|san juan|merce|diada|hispanidad|pilar|todos los santos|tots sants|asuncion|assumpcio|fiesta del trabajo|dia del trabajo|festa del treball|festivo|festiu|fiesta|puente)/;
+  function holidayLabelFromRow(texts) {
+    var raw = texts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+    if (!raw || /\d/.test(raw)) return "";
+    var isCaps = /[A-ZÁÉÍÓÚÑÇ]{4,}/.test(raw) && raw === raw.toUpperCase();
+    if (!isCaps && !HOLIDAY_WORDS.test(normText(raw))) return "";
+    return raw.toLowerCase().replace(/(^|\s)(\S)/g, function (_, sp, c) { return sp + c.toUpperCase(); });
+  }
   function weekdayIndexFromText(s) {
     var t = normText(s).replace(/[^a-z]/g, "");
     if (!t) return -1;
@@ -3809,26 +3844,36 @@
       if (cols.weekday === undefined && wdBest !== -1) cols.weekday = wdBest;
     }
 
-    // Mes y año: fila «Mes | NOVIEMBRE (2026)», o el nombre de la hoja / del archivo.
-    var ctx = null;
-    for (var r0 = 0; r0 < Math.min(rows.length, hi + 1) && !ctx; r0++) {
+    // Mes y año: fila «Mes | NOVIEMBRE (2026)» (o «DICIEMBRE 2026 + ENERO 2027», con varios meses),
+    // o el nombre de la hoja / del archivo.
+    var ctxList = [];
+    for (var r0 = 0; r0 < Math.min(rows.length, hi + 1) && !ctxList.length; r0++) {
       var row0 = rows[r0] || [];
       for (var c0 = 0; c0 < row0.length; c0++) {
         if (normText(row0[c0]) === "mes") {
-          for (var c1 = c0 + 1; c1 < row0.length; c1++) { if (String(row0[c1] || "").trim()) { ctx = monthFromText(row0[c1]); break; } }
+          var rest = row0.slice(c0 + 1).map(function (v) { return String(v || ""); }).join(" ");
+          ctxList = monthsFromText(rest);
           break;
         }
-        var direct = row0[c0] && String(row0[c0]).length < 30 ? monthFromText(row0[c0]) : null;
-        if (direct && r0 < hi) { ctx = direct; break; }
+        var cellTxt = String(row0[c0] || "");
+        var mesM = cellTxt.match(/^\s*mes\b[\s:]*(.*)$/i);
+        if (mesM && monthsFromText(mesM[1]).length) { ctxList = monthsFromText(mesM[1]); break; }
+        var direct = cellTxt && cellTxt.length < 40 ? monthsFromText(cellTxt) : [];
+        if (direct.length && r0 < hi) { ctxList = direct; break; }
       }
     }
     [hints.sheetName, hints.fileName].forEach(function (h) {
       if (!h) return;
-      var m = monthFromText(String(h).replace(/[_\-.]+/g, " "));
-      if (!m) return;
-      if (!ctx) ctx = m;
-      else if (ctx.year === null && m.month === ctx.month && m.year) ctx.year = m.year;
+      var ms = monthsFromText(String(h).replace(/[_\-.]+/g, " "));
+      if (!ms.length) return;
+      if (!ctxList.length) ctxList = ms;
+      else ctxList.forEach(function (c) {
+        if (c.year !== null) return;
+        var same = ms.filter(function (m) { return m.month === c.month && m.year; })[0];
+        if (same) c.year = same.year;
+      });
     });
+    var ctx = ctxList[0] || null;
 
     var idx = buildNameIndex();
     var rowsOut = [];
@@ -3846,7 +3891,12 @@
         else {
           var n = parseInt(String(dv === undefined || dv === null ? "" : dv).trim(), 10);
           if (!isNaN(n) && n >= 1 && n <= 31 && /^\s*\d{1,2}(\.0+)?\s*$/.test(String(dv))) dayNum = n;
-          else { if (personContent) warnings.push("Fila " + (r + 1) + ": no encuentro el número de día — fila ignorada."); return; }
+          else {
+            // una fila que solo dice el mes («ene-27») marca el cambio de mes: no es un error
+            var onlyMonth = row.map(function (v) { return String(v === undefined || v === null ? "" : v).trim(); }).filter(Boolean).join(" ");
+            if (personContent && !(monthsFromText(onlyMonth).length && onlyMonth.length < 25)) warnings.push("Fila " + (r + 1) + ": no encuentro el número de día — fila ignorada.");
+            return;
+          }
         }
       }
       rowsOut.push({ r: r, row: row, dt: dt, dayNum: dayNum, wd: cols.weekday !== undefined ? weekdayIndexFromText(row[cols.weekday]) : -1 });
@@ -3854,25 +3904,45 @@
     if (!rowsOut.length) throw new Error("No he encontrado ninguna fila de día debajo de las cabeceras.");
 
     // Si solo hay nº de día, hace falta el mes; el año se deduce de los días de la semana si no viene.
+    // Los días van en orden: cuando el número vuelve a empezar (… 30, 31, 1, 2 …) se pasa al mes
+    // siguiente (el que diga la cabecera, p. ej. «DICIEMBRE 2026 + ENERO 2027», o el que toca).
     if (rowsOut.some(function (x) { return !x.dt; })) {
       if (!ctx) throw new Error("No sé de qué mes es el planning: falta la fila «Mes | NOVIEMBRE» (o el mes en el nombre del archivo, p. ej. Planning_Noviembre_2026).");
-      if (!ctx.year) {
+      var seq = 0, prevDay = 0;
+      rowsOut.forEach(function (x) {
+        if (x.dt) return;
+        if (prevDay && x.dayNum < prevDay - 7) seq++;
+        prevDay = x.dayNum;
+        x.seq = seq;
+      });
+      // mes (y año relativo) de cada tramo
+      var monthOfSeq = function (k, baseYear) {
+        var first = ctxList[0], y = first.year !== null ? first.year : baseYear, mo = first.month;
+        for (var i = 1; i <= k; i++) {
+          var nxt = ctxList[i];
+          if (nxt && nxt.month === (mo + 1) % 12) { mo = nxt.month; y = nxt.year !== null ? nxt.year : (mo === 0 ? y + 1 : y); }
+          else { mo = mo + 1; if (mo > 11) { mo = 0; y++; } }
+        }
+        return { y: y, m: mo };
+      };
+      if (ctx.year === null) {
         var thisYear = new Date().getFullYear(), cands = [thisYear - 1, thisYear, thisYear + 1, thisYear + 2];
-        var scored = cands.map(function (y) {
-          var hits = 0;
-          rowsOut.forEach(function (x) { if (x.dayNum && x.wd !== -1 && new Date(y, ctx.month, x.dayNum).getDay() === x.wd) hits++; });
-          return { y: y, hits: hits };
-        });
-        var withWd = rowsOut.filter(function (x) { return x.wd !== -1; }).length;
-        scored.sort(function (a, b) { return b.hits - a.hits || Math.abs(a.y - thisYear) - Math.abs(b.y - thisYear); });
-        ctx.year = scored[0].y;
-        if (!withWd) {
+        var withWd = rowsOut.filter(function (x) { return !x.dt && x.wd !== -1; }).length;
+        if (withWd) {
+          var scored = cands.map(function (y) {
+            var hits = 0;
+            rowsOut.forEach(function (x) { if (!x.dt && x.wd !== -1) { var mm = monthOfSeq(x.seq, y); if (new Date(mm.y, mm.m, x.dayNum).getDay() === x.wd) hits++; } });
+            return { y: y, hits: hits };
+          });
+          scored.sort(function (a, b) { return b.hits - a.hits || Math.abs(a.y - thisYear) - Math.abs(b.y - thisYear); });
+          ctx.year = scored[0].y;
+        } else {
           var now = new Date();
           ctx.year = ctx.month < now.getMonth() - 1 ? thisYear + 1 : thisYear;
           warnings.push("El planning no dice el año: he supuesto " + ctx.year + ".");
         }
       }
-      rowsOut.forEach(function (x) { if (!x.dt) x.dt = { y: ctx.year, m: ctx.month, d: x.dayNum }; });
+      rowsOut.forEach(function (x) { if (!x.dt) { var mm = monthOfSeq(x.seq, ctx.year); x.dt = { y: mm.y, m: mm.m, d: x.dayNum }; } });
     }
 
     var byMonth = {}; // key -> { year, month, days: {dayNum: entry} }
@@ -3897,6 +3967,13 @@
       };
       var wd = new Date(dt.y, dt.m, dt.d).getDay();
       if (x.wd !== -1 && x.wd !== wd) wdMismatch.push(pad2(dt.d) + "/" + pad2(dt.m + 1));
+      // Fila de festivo: en vez de nombres pone el motivo («LA INMACULADA», «NAVIDAD», «AÑO NUEVO»…).
+      var holText = holidayLabelFromRow([cols.dia, cols.post, cols.tarde2, cols.out].concat(cols.necro).filter(function (c) { return c !== undefined; })
+        .map(function (c) { return String(row[c] === undefined || row[c] === null ? "" : row[c]).trim(); }));
+      if (holText) {
+        byMonth[key].days[dt.d] = { day: dt.d, weekday: WEEKDAY_NAMES[wd], dia: "", post: "", tarde2: "", out: "", weekend: wd === 0 || wd === 6, holiday: holText };
+        return;
+      }
       var entry = {
         day: dt.d, weekday: WEEKDAY_NAMES[wd],
         dia: many("dia", "DÍA"), post: one("post", "POST"), tarde2: one("tarde2", "Tarde 2"), out: many("out", "Out"),
@@ -3944,8 +4021,12 @@
         }
         schedule.push(e);
       }
-      if (missing.length) warnings.push(MONTH_NAMES[info.month] + ": faltan los días laborables " + missing.join(", ") + " — quedan vacíos (se pueden rellenar en la pestaña Planning).");
-      return { key: key, year: info.year, month: info.month, schedule: schedule };
+      var present = Object.keys(info.days).map(Number).sort(function (a, b) { return a - b; });
+      // Un mes con pocos días (p. ej. la primera semana de enero al final del planning de diciembre)
+      // es parcial: solo completa esos días, sin borrar el resto del mes si ya estaba.
+      var partial = keys.length > 1 && present.length < 15;
+      if (missing.length && !partial) warnings.push(MONTH_NAMES[info.month] + ": faltan los días laborables " + missing.join(", ") + " — quedan vacíos (se pueden rellenar en la pestaña Planning).");
+      return { key: key, year: info.year, month: info.month, schedule: schedule, partial: partial, present: present };
     });
   }
 
@@ -4319,20 +4400,28 @@
             : " (el archivo no trae rotaciones: copiadas de " + monthEntryForKey(src).label + " — revísalas abajo)";
         }
         var existed = MONTHS.some(function (x) { return x.key === m.key; });
+        if (m.partial && existed && state.scheduleByMonth[m.key]) {
+          var cur = state.scheduleByMonth[m.key];
+          m.present.forEach(function (d) { cur[d - 1] = cloneJson(m.schedule[d - 1]); });
+          summary.push("<b>" + MONTH_NAMES[m.month] + " " + m.year + "</b>: actualizados los días " + m.present[0] + "–" + m.present[m.present.length - 1] + " (el resto del mes no se toca)");
+          return;
+        }
         installMonth({
           key: m.key, year: m.year, month: m.month, label: MONTH_NAMES[m.month] + " " + m.year,
           defaultOwners: owners, defaultNecroRotation: necro, defaultSchedule: m.schedule
         });
         var working = m.schedule.filter(function (d) { return !d.weekend && !d.holiday; }).length;
-        summary.push("<b>" + MONTH_NAMES[m.month] + " " + m.year + "</b> " + (existed ? "sustituido" : "añadido") + ": " + working + " días laborables" + rotNote);
+        summary.push(m.partial
+          ? "<b>" + MONTH_NAMES[m.month] + " " + m.year + "</b>: añadidos los días " + m.present[0] + "–" + m.present[m.present.length - 1] + " (el resto, cuando importes el planning de " + MONTH_NAMES[m.month].toLowerCase() + ")"
+          : "<b>" + MONTH_NAMES[m.month] + " " + m.year + "</b> " + (existed ? "sustituido" : "añadido") + ": " + working + " días laborables" + rotNote);
       });
       months.forEach(function (m) { delete state.planMod[m.key]; planTouchMonth(m.key); });
       // El mes importado se ve en Planning; el día de POST sigue siendo el de hoy (si está en el planning),
       // aunque se haya importado el mes siguiente.
-      planMonth = months[0].key;
+      planMonth = (months.filter(function (m) { return !m.partial; })[0] || months[0]).key;
       var tk = todayKey();
       if (scheduleEntryForKey(tk)) { state.selectedMonth = tk.slice(0, 7); state.selectedDay = tk; }
-      else if (!scheduleEntryForKey(state.selectedDay)) { state.selectedMonth = months[0].key; state.selectedDay = dateKeyFor(months[0].key, 1); }
+      else if (!scheduleEntryForKey(state.selectedDay)) { state.selectedMonth = planMonth; state.selectedDay = dateKeyFor(planMonth, 1); }
       persist();
       refreshAfterPlanningChange();
       if (typeof renderPlanShare === "function") renderPlanShare();
