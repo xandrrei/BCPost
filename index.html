@@ -339,6 +339,10 @@
   .rc-item { display: flex; flex-direction: column; gap: 4px; background: var(--surface-2); border-radius: 8px; padding: 7px 9px; }
   .rc-item .rc-item-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.82rem; }
   .rc-item .rc-item-name { font-weight: 500; }
+  .rc-right { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .atraso-badge { font-size: 0.72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; color: #fff; }
+  .atraso-badge.warn { background: var(--warn); }
+  .atraso-badge.crit { background: var(--crit); }
   .rc-item select { font-size: 0.72rem; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); margin-top: 2px; flex: 1; min-width: 0; }
   .rc-item input[type="text"] { font-size: 0.72rem; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); width: 100%; margin-top: 4px; }
   .rc-item .rc-item-note { font-size: 0.72rem; color: var(--warn); }
@@ -425,7 +429,11 @@
   .cli-line { font-size: 0.78rem; color: var(--ink-soft); margin-top: 2px; }
   .cli-line b { color: var(--ink); }
   details.cli-details { font-size: 0.76rem; margin-top: 3px; }
-  details.cli-details summary { cursor: pointer; color: var(--hema); font-weight: 600; }
+  details.cli-details summary { cursor: pointer; color: var(--ink-soft); font-weight: 400; list-style: none; }
+  details.cli-details summary::-webkit-details-marker { display: none; }
+  details.cli-details[open] summary { color: var(--hema); }
+  .cli-ico { color: var(--hema); font-weight: 700; }
+  .cli-count { display: inline-block; font-size: 0.66rem; font-weight: 700; padding: 0 5px; border-radius: 999px; background: var(--hema-soft); color: var(--hema-strong); }
   .cli-src { color: var(--ink-faint); margin: 3px 0; }
   .cli-note { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; margin: 4px 0; color: var(--ink); white-space: pre-wrap; }
   .cli-note span { display: block; font-size: 0.68rem; color: var(--ink-faint); }
@@ -437,9 +445,19 @@
   table.pref-grid input { width: 16px; height: 16px; accent-color: var(--hema); }
   table.pref-grid tr.pref-me td { background: var(--hema-soft); }
   .pref-name { white-space: nowrap; }
-  input.ref-input { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.78rem; width: 108px; padding: 2px 5px; border-radius: 5px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); margin-right: 4px; }
+  input.ref-input { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.78rem; width: 132px; padding: 2px 5px; border-radius: 5px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); margin-right: 4px; }
   input.ref-input.ref-bad, #add-ref.ref-bad { border-color: var(--crit); background: var(--crit-soft); }
   .ref-tag { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.74rem; color: var(--ink-soft); }
+  .link-btn { background: none; border: none; color: var(--hema); font: inherit; font-size: 0.78rem; cursor: pointer; padding: 4px 0 0; text-decoration: underline; }
+  .botes-box { border: 1px dashed var(--hema); border-radius: 10px; padding: 10px; margin-bottom: 12px; background: var(--surface-2); }
+  .bote-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .bote-row .bote-letter { width: 38px; text-align: center; font-family: "IBM Plex Mono", monospace; font-weight: 700; text-transform: uppercase; padding: 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .bote-row select { flex: 1; min-width: 0; padding: 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.82rem; }
+  .prev-item.added { background: var(--good-soft); }
+  .prev-added-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .prev-added-row select { flex: 1; min-width: 150px; }
+  .prev-all { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 600; margin: 0 0 8px; cursor: pointer; }
+  .prev-all input { width: 16px; height: 16px; accent-color: var(--hema); }
   .resident-col.mine { border: 2px solid var(--hema); }
   .resident-col.mine .resident-col-head { background: var(--hema-soft); }
   .mine-tag { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: var(--hema); color: #fff; }
@@ -560,8 +578,8 @@
           <h3 id="dd-form-title">Añadir pieza prevista</h3>
           <div class="field-row">
             <div class="field" style="flex:2;">
-              <label for="dd-nombre">Nombre (sin apellidos)</label>
-              <input type="text" id="dd-nombre" maxlength="30" autocomplete="off">
+              <label for="dd-nombre">Iniciales del paciente</label>
+              <input type="text" id="dd-nombre" maxlength="6" autocomplete="off" placeholder="p. ej. JGP" style="text-transform:uppercase;">
             </div>
             <div class="field qty">
               <label for="dd-edad">Edad</label>
@@ -569,7 +587,7 @@
             </div>
             <div class="field qty">
               <label for="dd-sexo">Sexo</label>
-              <select id="dd-sexo"><option value="">—</option><option value="M">M</option><option value="F">F</option></select>
+              <select id="dd-sexo"><option value="">—</option><option value="F">Mujer</option><option value="M">Hombre</option></select>
             </div>
           </div>
           <div class="field">
@@ -589,12 +607,8 @@
             <label for="dd-intraop">Posible intraoperatoria</label>
           </div>
           <div class="field">
-            <label for="dd-loc">Localización del tumor</label>
-            <input type="text" id="dd-loc" maxlength="80" placeholder="p. ej. ángulo hepático, CSE mama izq.…">
-          </div>
-          <div class="field">
-            <label for="dd-clin">Otros datos clínicos</label>
-            <textarea id="dd-clin" rows="2" maxlength="300" placeholder="p. ej. respuesta completa en RM, márgenes a revisar…"></textarea>
+            <label for="dd-clin">Información clínica / SAP</label>
+            <textarea id="dd-clin" rows="3" maxlength="500" placeholder="Lo que sacas de la historia clínica: localización del tumor, diagnóstico previo (p. ej. CDI mama izq. CSE, respuesta completa en RM)…"></textarea>
           </div>
           <button class="btn btn-primary btn-block" id="dd-save-btn">Añadir a previstas</button>
           <button class="btn btn-ghost btn-block" id="dd-cancel-btn" style="margin-top:8px; display:none;">Cancelar edición</button>
@@ -625,37 +639,18 @@
   <!-- REPARTO -->
   <section id="panel-reparto" class="panel active">
 
-    <details class="settings" id="settings-details">
-      <summary>Ajustes: retrasos y correos</summary>
-      <p class="settings-note">Piezas retrasadas: a partir de cuántos días de espera se marcan con aviso (⚠ pieza normal, ‼ si además es neoplásica) y pasan a tratarse como urgentes:</p>
-      <div class="owner-grid" style="max-width:220px;">
-        <div class="field">
-          <label for="retraso-umbral">Días de retraso</label>
-          <input type="number" id="retraso-umbral" min="0" step="1" value="1">
-        </div>
-      </div>
-      <p class="settings-note">Correos de los residentes, para «Enviar por correo» (separados por comas; se guardan solo en este navegador):</p>
-      <div class="field" style="max-width:640px;">
-        <textarea id="emails-input" rows="2" placeholder="nombre@hospital.es, otro@hospital.es…" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); font:inherit; font-size:0.84rem;"></textarea>
-      </div>
-      <p class="settings-note">El planning (guardias, autopsias, festivos y rotaciones) se edita en la pestaña «Planning».</p>
-    </details>
 
     <div class="grid-2">
 
       <div>
         <div class="card">
           <h3>Día a repartir</h3>
-          <div class="field-row">
-            <div class="field">
-              <label for="month-select">Mes</label>
-              <select id="month-select"></select>
-            </div>
-            <div class="field" style="flex:1.4;">
-              <label for="day-select">Fecha</label>
-              <select id="day-select"></select>
-            </div>
+          <div class="field">
+            <label for="post-date">Fecha</label>
+            <input type="date" id="post-date">
+            <div id="post-date-info" class="settings-note" style="margin:6px 0 0;"></div>
           </div>
+          <div style="display:none;"><select id="month-select"></select><select id="day-select"></select></div>
           <div class="day-strip">
             <div class="day-slot"><div class="ds-label">Post</div><select id="ds-post"></select></div>
             <div class="day-slot"><div class="ds-label">Tarde 2</div><select id="ds-tarde2"></select></div>
@@ -678,6 +673,7 @@
           <h3>Piezas previstas (apuntadas en DÍA)</h3>
           <div class="card-sub" id="prev-sub"></div>
           <div id="prev-fs" class="planning-status"></div>
+          <label class="prev-all" id="prev-all-wrap"><input type="checkbox" id="prev-all"> Seleccionar todas</label>
           <ul class="pending-list" id="prev-list"></ul>
           <p class="empty-hint" id="prev-empty"></p>
           <details class="notes" id="prev-late" style="display:none; margin:0 0 12px;">
@@ -716,15 +712,22 @@
           </div>
           <div class="checkbox-row">
             <input type="checkbox" id="add-complex">
-            <label for="add-complex">Pieza compleja</label>
+            <label for="add-complex" title="Más complicada de lo normal o hay que consultarla con un adjunto">Pieza compleja (+10 min)</label>
           </div>
           <div class="checkbox-row" id="neoplasica-row" style="display:none;">
             <input type="checkbox" id="add-neoplasica">
             <label for="add-neoplasica">Pieza neoplásica</label>
           </div>
           <div class="field">
-            <label for="add-ref">Nº de biopsia</label>
-            <input type="text" id="add-ref" placeholder="B00-000000" maxlength="11" autocomplete="off" style="font-family:'IBM Plex Mono',monospace;">
+            <label for="add-ref">Nº de biopsia (opcional)</label>
+            <input type="text" id="add-ref" placeholder="p. ej. 13 o B26-13-A" maxlength="20" autocomplete="off" style="font-family:'IBM Plex Mono',monospace;">
+            <button type="button" class="link-btn" id="botes-toggle">+ Varios botes de este caso</button>
+          </div>
+          <div id="botes-box" class="botes-box" style="display:none;">
+            <div class="settings-note" style="margin:0 0 6px;">Un bote por fila: letra y tipo de pieza (p. ej. L ganglio, C grasa omental, F vesícula). Comparten el nº de biopsia y lo de abajo (días de espera, urgente, compleja, nota, asignación). Arriba, «Especialidad» y «Tipo» no se usan.</div>
+            <div id="botes-rows"></div>
+            <button type="button" class="btn btn-ghost btn-sm" id="botes-add">+ Añadir bote</button>
+            <button type="button" class="link-btn" id="botes-cancel" style="margin-left:8px;">Quitar botes</button>
           </div>
           <div class="field">
             <label for="add-nota">Nota (opcional)</label>
@@ -746,6 +749,7 @@
             <span>Tiempo estimado total</span>
             <span class="num" id="pending-total">0 min</span>
           </div>
+          <div class="checkbox-row" style="margin:12px 0 0;"><input type="checkbox" id="group-cases"><label for="group-cases" title="Las piezas (botes) con el mismo nº de biopsia van a la misma persona">Mismo caso (nº de biopsia), mismo residente</label></div>
           <button class="btn btn-primary btn-block" id="repartir-btn" style="margin-top:14px;">Calcular reparto del día</button>
           <button class="btn btn-ghost btn-block" id="reset-btn" style="margin-top:8px;">Vaciar reparto de hoy</button>
         </div>
@@ -785,6 +789,14 @@
       </div>
 
     </div>
+      <details class="settings" id="settings-details" style="margin-top:24px;">
+      <summary>Ajustes: correos</summary>
+      <p class="settings-note">Correos de los residentes, para «Enviar por correo» (separados por comas; se guardan solo en este navegador):</p>
+      <div class="field" style="max-width:640px;">
+        <textarea id="emails-input" rows="2" placeholder="nombre@hospital.es, otro@hospital.es…" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); font:inherit; font-size:0.84rem;"></textarea>
+      </div>
+      <p class="settings-note">El planning (guardias, autopsias, festivos y rotaciones) se edita en la pestaña «Planning».</p>
+    </details>
   </section>
 
   <!-- PLANNING -->
@@ -792,6 +804,28 @@
     <div class="pp-head">
       <h2 style="font-size:1.1rem; color:var(--ink-soft);">Planning<span id="plan-title" class="pp-date"></span></h2>
       <p class="settings-note" style="margin:4px 0 0;">Para cambios puntuales (un cambio de guardia, una autopsia, un festivo, una rotación) edítalo aquí directamente: se guarda en la carpeta compartida y lo ven todos en un minuto. Cada día cambiado indica quién lo cambió y cuándo.</p>
+    </div>
+    <div class="card" style="margin:14px 0 18px;">
+      <h3>Importar el planning de un mes (PDF o Excel)</h3>
+      <div class="planning-io">
+        <ol>
+          <li><b>Importa el planning</b> del mes, en PDF o en Excel, tal cual lo haces (fila «Mes», y columnas DÍA · POST · TARDE 2 · N. ADULTO · N. FETAL · Out; las tablas de recuento de la derecha se ignoran). Vale con nombres o iniciales. Si ese mes ya existía, se sustituye por el nuevo. Si no tienes el Excel a mano, descarga la <b>plantilla</b> (mismo formato) y rellénala.</li>
+          <li>Revisa abajo las <b>guardias</b> y las <b>rotaciones</b> del mes (el planning no trae las rotaciones: se copian del mes anterior, o de la hoja «Rotaciones» de la plantilla) y los avisos que salgan.</li>
+          <li>Ya está: con la carpeta compartida conectada, el mes se guarda en ella y lo ven todos. No hace falta subir nada a GitHub.</li>
+        </ol>
+        <div class="planning-io-row">
+          <label class="btn btn-primary btn-sm" for="planning-file">1 · Importar planning (PDF o Excel)</label>
+          <input type="file" id="planning-file" accept=".pdf,.xlsx,.xlsm,.csv,.txt,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>
+          <button class="btn btn-ghost btn-sm" id="planning-json-btn" title="Copia de seguridad del planning; también sirve para publicarlo en GitHub si algún día no hay carpeta compartida">Descargar copia (planning.json)</button>
+        </div>
+        <div class="planning-io-row">
+          <select id="tpl-month" aria-label="Mes de la plantilla"></select>
+          <select id="tpl-year" aria-label="Año de la plantilla"></select>
+          <button class="btn btn-ghost btn-sm" id="tpl-download-btn">Descargar plantilla Excel (opcional)</button>
+        </div>
+        <div id="planning-status" class="planning-status"></div>
+        <p class="planning-source" id="planning-source"></p>
+      </div>
     </div>
     <div id="plan-share" class="planning-status" style="margin-top:12px;"></div>
       <div class="owner-grid" style="max-width:220px;">
@@ -813,28 +847,6 @@
       <div class="owner-grid" id="owner-grid"></div>
       <p class="settings-note" id="necro-rotation-note">NECRO es una rotación más, como las de arriba: quien la lleve ayuda con "el resto" hasta 4h al día, salvo que ese día tenga él mismo la autopsia (entonces 0h). Rota cada mes:</p>
       <div class="owner-grid" id="necro-rotation-field" style="max-width:220px;"></div>
-    <details class="settings" style="margin-top:22px;">
-      <summary>Importar el planning de un mes nuevo (PDF o Excel)</summary>
-      <div class="planning-io">
-        <ol>
-          <li><b>Importa el planning</b> del mes, en PDF o en Excel, tal cual lo haces (fila «Mes», y columnas DÍA · POST · TARDE 2 · N. ADULTO · N. FETAL · Out; las tablas de recuento de la derecha se ignoran). Vale con nombres o iniciales. Si ese mes ya existía, se sustituye por el nuevo. Si no tienes el Excel a mano, descarga la <b>plantilla</b> (mismo formato) y rellénala.</li>
-          <li>Revisa arriba las <b>guardias</b> y las <b>rotaciones</b> del mes (el planning no trae las rotaciones: se copian del mes anterior, o de la hoja «Rotaciones» de la plantilla) y los avisos que salgan.</li>
-          <li>Ya está: con la carpeta compartida conectada, el mes se guarda en ella y lo ven todos. No hace falta subir nada a GitHub.</li>
-        </ol>
-        <div class="planning-io-row">
-          <label class="btn btn-primary btn-sm" for="planning-file">1 · Importar planning (PDF o Excel)</label>
-          <input type="file" id="planning-file" accept=".pdf,.xlsx,.xlsm,.csv,.txt,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>
-          <button class="btn btn-ghost btn-sm" id="planning-json-btn" title="Copia de seguridad del planning; también sirve para publicarlo en GitHub si algún día no hay carpeta compartida">Descargar copia (planning.json)</button>
-        </div>
-        <div class="planning-io-row">
-          <select id="tpl-month" aria-label="Mes de la plantilla"></select>
-          <select id="tpl-year" aria-label="Año de la plantilla"></select>
-          <button class="btn btn-ghost btn-sm" id="tpl-download-btn">Descargar plantilla Excel (opcional)</button>
-        </div>
-        <div id="planning-status" class="planning-status"></div>
-        <p class="planning-source" id="planning-source"></p>
-      </div>
-    </details>
   </section>
 
   <!-- PIEZAS POR INCLUIR -->
@@ -849,6 +861,7 @@
       <div class="field" style="margin:0; min-width:150px;"><label for="pp-esp">Especialidad</label><select id="pp-esp"></select></div>
       <div class="checkbox-row" style="margin:18px 0 0;"><input type="checkbox" id="pp-deca"><label for="pp-deca">Solo en descalcificación</label></div>
       <div class="checkbox-row" style="margin:18px 0 0;"><input type="checkbox" id="pp-late"><label for="pp-late">Solo de días anteriores</label></div>
+      <div class="checkbox-row" style="margin:18px 0 0;"><input type="checkbox" id="pp-excl"><label for="pp-excl">Ver las que no pasaron al reparto (técnico, canceladas…)</label></div>
     </div>
     <div class="table-scroll">
       <table>
@@ -1102,14 +1115,24 @@
     return String(str).split(/[,/]/).map(function (s) { return s.trim(); }).filter(Boolean);
   }
   function pad2(n) { return n < 10 ? "0" + n : "" + n; }
-  // Nº de biopsia con formato B00-000000 (acepta «b26 1234», «B26-001234», «26001234»…). "" si está vacío, null si no vale.
-  function normRef(v) {
-    var t = String(v || "").toUpperCase().replace(/\s+/g, "");
+  // Nº de biopsia B00-000000, con letras opcionales de los botes del caso (B26-000013-A, B26-000013-A/B).
+  // · Solo el número («13»): el año sale de la fecha del día en que se escribe (13 el 01/01/2027 → B27-000013).
+  // · Con año («B26-13», «26-13», «b26 13»): se respeta el año escrito.
+  // · Letras detrás («13 A», «13-a,b», «13AB»): botes del mismo caso. Vacío = sin número (vale).
+  // Devuelve "" si está vacío y null si no se entiende.
+  var REF_RE = /^B\d{2}-\d{6}(-[A-Z](\/[A-Z])*)?$/;
+  function normRef(v, dateKey) {
+    var t = String(v || "").toUpperCase().trim();
     if (!t) return "";
-    var m = t.match(/^B?(\d{2})-?(\d{1,6})$/);
+    var m = t.match(/^(?:B\s*(\d{2})\s*[-\s.]?\s*(\d{1,6})|(\d{2})\s*-\s*(\d{1,6})|(\d{1,6}))\s*(?:[-\s,.\/+]*([A-Z](?:[\s,.\/+-]*[A-Z])*))?$/);
     if (!m) return null;
-    return "B" + m[1] + "-" + ("000000" + m[2]).slice(-6);
+    var yy = m[1] || m[3] || String(dateKey || todayKey()).slice(2, 4);
+    var num = m[2] || m[4] || m[5];
+    var letters = m[6] ? m[6].replace(/[^A-Z]/g, "").split("").filter(function (c, i, a) { return a.indexOf(c) === i; }).sort() : [];
+    return "B" + yy + "-" + ("000000" + num).slice(-6) + (letters.length ? "-" + letters.join("/") : "");
   }
+  function refBase(ref) { return ref ? String(ref).slice(0, 10) : ""; }
+  function refLetters(ref) { var m = String(ref || "").match(/^B\d{2}-\d{6}-(.+)$/); return m ? m[1].split("/") : []; }
   // Aviso de retraso, bien visible: banner naranja "! RETRASO Xd" si lleva más días de espera que
   // el umbral configurado, o rojo "‼ NEOPLÁSICA RETRASADA Xd" si además es neoplásica. Una pieza
   // retrasada se trata como urgente aunque nadie marcase la casilla "Urgente".
@@ -1133,6 +1156,14 @@
       ? '<span class="delay-banner ' + cls + '" title="Pieza neoplásica retrasada más de ' + umbral + ' día(s)"><span class="bang">‼</span> NEOPLÁSICA · RETRASO ' + it.dias + 'd</span>'
       : '<span class="delay-banner ' + cls + '" title="Retrasada más de ' + umbral + ' día(s)"><span class="bang">!</span> RETRASO ' + it.dias + 'd</span>';
   }
+  // Icono con los días de atraso. El primer día que una pieza está en el reparto de POST no es atraso (0);
+  // cada día laborable que se queda sin incluir suma 1. Sin atraso no se muestra nada.
+  function atrasoBadge(it) {
+    var d = it.dias || 0;
+    if (d < 1) return "";
+    var cls = (d > 3 || isUrgentLate(it)) ? "crit" : "warn";
+    return '<span class="atraso-badge ' + cls + '" title="' + d + (d === 1 ? ' día' : ' días') + ' de atraso (sin contar el primer día en el reparto de POST)">⏳ ' + d + ' d</span>';
+  }
   function isDelayed(it, umbral) { return (it.dias || 0) > umbral; }
   function delayRowClass(it) { return " prio-" + prioCat(it); }
   // "X día(s) de espera" en negrita y coloreado cuando ya pasa el umbral de retraso, para que se
@@ -1140,7 +1171,7 @@
   function diasEsperaHtml(it, umbral) {
     if (!it.dias) return "";
     var cls = it.dias > 3 ? "dias-espera crit" : "dias-espera warn";
-    return ' · <strong class="' + cls + '">' + it.dias + ' día(s) de espera</strong>';
+    return ' · <strong class="' + cls + '">' + it.dias + ' día(s) de atraso</strong>';
   }
 
   // Rotation ownership: any specialty can have a resident assigned — most don't; an empty/unset
@@ -1244,7 +1275,10 @@
   var MORNING_BREAK_MIN = 30;       // comida
   var MORNING_STATION_MIN = MORNING_WINDOW_MIN - MORNING_BREAK_MIN; // 6h30 reales por estación
   var TARDE_STATION_MIN = 4 * 60; // 16–20h
-  var DEFAULT_RETRASO_UMBRAL = 1; // días de espera a partir de los cuales una pieza se marca retrasada
+  // Motivos por los que una prevista de DÍA no pasa al reparto (no se borra: se puede recuperar).
+  var EXCL_REASONS = { tecnico: "Pasa a técnico", cancelada: "Cirugía cancelada", noreseccion: "No se hace resección", nollega: "No llegará / otro motivo" };
+  // Retraso automático, como el código de colores: más de 3 días de espera = retrasada (rojo).
+  var DEFAULT_RETRASO_UMBRAL = 3;
 
   // Un mes por planning conocido. Cada uno trae su propio reparto de rotaciones (owners), su
   // rotación de NECRO y su tabla de guardias (DÍA/POST/TARDE 2/Out) — todo editable luego en
@@ -1582,9 +1616,10 @@
   // have someone assigned (blank = no dedicated owner, falls to "el resto"). Esto cambia cada
   // mes, así que siempre se lee/escribe sobre el mes elegido en el selector "Mes" de Ajustes.
   var ownerGrid = document.getElementById("owner-grid");
+  var planMonth = state.selectedMonth; // mes que se ve en la pestaña Planning
   function renderOwnerGrid() {
     ownerGrid.innerHTML = "";
-    var owners = state.ownersByMonth[state.selectedMonth];
+    var owners = state.ownersByMonth[planMonth];
     ESPECIALIDADES.filter(function (esp) { return NO_OWNER_SPECIALTIES.indexOf(esp) === -1; }).forEach(function (esp) {
       var wrap = document.createElement("div");
       wrap.className = "field owner-field";
@@ -1598,7 +1633,7 @@
         list = list.filter(function (e) { return e && e.name; });
         if (list.length) owners[esp] = list.map(formatOwnerEntry).join(", "); else delete owners[esp];
         persist();
-        planTouchOwners(state.selectedMonth);
+        planTouchOwners(planMonth);
         renderOwnerGrid();
         renderDayStrip();
         renderResults();
@@ -1694,10 +1729,10 @@
     var label = document.createElement("label");
     label.textContent = "NECRO";
     wrap.appendChild(label);
-    wrap.appendChild(buildSingleSelect(state.necroRotationByMonth[state.selectedMonth], function (v) {
-      state.necroRotationByMonth[state.selectedMonth] = v;
+    wrap.appendChild(buildSingleSelect(state.necroRotationByMonth[planMonth], function (v) {
+      state.necroRotationByMonth[planMonth] = v;
       persist();
-      planTouchOwners(state.selectedMonth);
+      planTouchOwners(planMonth);
       renderDayStrip();
       renderResults();
     }));
@@ -1705,23 +1740,17 @@
   }
   renderNecroRotationField();
 
-  // ---------- Settings: retraso (delay) threshold ----------
-  var retrasoUmbralEl = document.getElementById("retraso-umbral");
-  retrasoUmbralEl.value = state.retrasoUmbral;
-  retrasoUmbralEl.addEventListener("change", function () {
-    var v = parseInt(retrasoUmbralEl.value, 10);
-    state.retrasoUmbral = isNaN(v) || v < 0 ? 0 : v;
-    retrasoUmbralEl.value = state.retrasoUmbral;
-    persist();
-    renderPending();
-    renderResults();
-  });
+  var groupCasesEl = document.getElementById("group-cases");
+  groupCasesEl.checked = state.groupCases !== false;
+  groupCasesEl.addEventListener("change", function () { state.groupCases = groupCasesEl.checked; persist(); });
+  // El umbral de retraso ya no se ajusta a mano: es fijo y coincide con el rojo del código de colores.
+  state.retrasoUmbral = DEFAULT_RETRASO_UMBRAL;
 
   // ---------- Settings: schedule table (siempre la del mes seleccionado) ----------
   function renderScheduleTable() {
     var tbody = document.getElementById("schedule-tbody");
     tbody.innerHTML = "";
-    var mk = state.selectedMonth;
+    var mk = planMonth;
     var pm = (state.planMod && state.planMod[mk]) || { days: {} };
     state.scheduleByMonth[mk].forEach(function (d) {
       var tr = document.createElement("tr");
@@ -1736,9 +1765,9 @@
         td.appendChild(builder());
         tr.appendChild(td);
       }
-      cell(function () { return buildSingleSelect(listify(d.dia)[0] || "", function (v) { d.dia = v; onScheduleFieldChange(d); }); });
-      cell(function () { return buildSingleSelect(d.post, function (v) { d.post = v; onScheduleFieldChange(d); }); });
-      cell(function () { return buildSingleSelect(d.tarde2, function (v) { d.tarde2 = v; onScheduleFieldChange(d); }); });
+      cell(function () { return buildSingleSelect(listify(d.dia)[0] || "", function (v) { d.dia = v; onScheduleFieldChange(d, mk); }); });
+      cell(function () { return buildSingleSelect(d.post, function (v) { d.post = v; onScheduleFieldChange(d, mk); }); });
+      cell(function () { return buildSingleSelect(d.tarde2, function (v) { d.tarde2 = v; onScheduleFieldChange(d, mk); }); });
       cell(function () {
         // Autopsia: hasta dos personas (N. ADULTO / N. FETAL)
         var wrap = document.createElement("div");
@@ -1750,14 +1779,14 @@
             list[i] = v;
             d.necro = list.filter(function (n, j) { return n && list.indexOf(n) === j; }).join(", ");
             delete state.necroByDay[dk];
-            onScheduleFieldChange(d);
+            onScheduleFieldChange(d, mk);
           });
           sel.title = i ? "Segunda autopsia (p. ej. fetal)" : "Autopsia";
           wrap.appendChild(sel);
         });
         return wrap;
       });
-      cell(function () { return buildChecklist(d.out, function (v) { d.out = v; onScheduleFieldChange(d); }); });
+      cell(function () { return buildChecklist(d.out, function (v) { d.out = v; onScheduleFieldChange(d, mk); }); });
       cell(function () {
         var inp = document.createElement("input");
         inp.type = "text"; inp.placeholder = "—"; inp.value = d.holiday || ""; inp.maxLength = 40;
@@ -1765,16 +1794,17 @@
         inp.addEventListener("change", function () {
           var v = noAngles(inp.value.trim());
           if (v) d.holiday = v; else delete d.holiday;
-          onScheduleFieldChange(d);
+          onScheduleFieldChange(d, mk);
         });
         return inp;
       });
       tbody.appendChild(tr);
     });
   }
-  function onScheduleFieldChange(d) {
+  // mk: mes al que pertenece el día cambiado (el de la tabla de Planning o el del día de POST).
+  function onScheduleFieldChange(d, mk) {
     persist();
-    if (d && typeof planTouchDay === "function") planTouchDay(state.selectedMonth, d.day);
+    if (d && typeof planTouchDay === "function") planTouchDay(mk || state.selectedMonth, d.day);
     renderScheduleTable();
     if (typeof renderMeBar === "function") renderMeBar();
     renderDaySelectOptions();
@@ -1782,9 +1812,9 @@
     renderNecroChecklist();
   }
   document.getElementById("restore-schedule-btn").addEventListener("click", function () {
-    state.scheduleByMonth[state.selectedMonth] = JSON.parse(JSON.stringify(monthEntryForKey(state.selectedMonth).defaultSchedule));
+    state.scheduleByMonth[planMonth] = JSON.parse(JSON.stringify(monthEntryForKey(planMonth).defaultSchedule));
     persist();
-    planTouchMonth(state.selectedMonth);
+    planTouchMonth(planMonth);
     renderScheduleTable();
     renderDaySelectOptions();
     renderDayStrip();
@@ -1805,6 +1835,8 @@
   }
   function onMonthChange(newKey) {
     state.selectedMonth = newKey;
+    planMonth = newKey;
+    if (planMonthSel) buildPlanMonthOptions();
     // Al cambiar de mes, selecciona su primer día por defecto (el día anterior no existe ahí).
     var firstDay = state.scheduleByMonth[newKey][0];
     state.selectedDay = dateKeyFor(newKey, firstDay.day);
@@ -1818,12 +1850,55 @@
     renderNecroChecklist();
     renderResults();
   }
-  ["settings-month-select", "month-select"].forEach(function (id) {
+  ["month-select"].forEach(function (id) {
     var sel = document.getElementById(id);
     buildMonthOptions(sel);
     sel.addEventListener("change", function () { onMonthChange(sel.value); });
     monthSelectEls.push(sel);
   });
+  // La pestaña Planning tiene su propio mes: mirar o editar otro mes no cambia el día de POST.
+  var planMonthSel = document.getElementById("settings-month-select");
+  function buildPlanMonthOptions() {
+    planMonthSel.innerHTML = MONTHS.map(function (m) { return '<option value="' + m.key + '"' + (m.key === planMonth ? " selected" : "") + ">" + m.label + "</option>"; }).join("");
+  }
+  buildPlanMonthOptions();
+  planMonthSel.addEventListener("change", function () {
+    planMonth = planMonthSel.value;
+    renderOwnerGrid(); renderNecroRotationField(); renderScheduleTable();
+    if (typeof renderPlanShare === "function") renderPlanShare();
+  });
+
+  // Cualquier fecha del año sirve aunque no haya planning de ese mes: se crea un mes «sin planning»
+  // (días con su día de la semana y fines de semana, sin guardias; rotaciones copiadas del mes anterior).
+  // Cuando se importe el planning de verdad, lo sustituye.
+  function ensureMonth(mk) {
+    if (!/^\d{4}-\d{2}$/.test(mk) || MONTHS.some(function (m) { return m.key === mk; })) return false;
+    var y = +mk.slice(0, 4), m0 = +mk.slice(5, 7) - 1, n = new Date(y, m0 + 1, 0).getDate(), sched = [];
+    for (var d = 1; d <= n; d++) {
+      var wd = new Date(y, m0, d).getDay();
+      sched.push({ day: d, weekday: WEEKDAY_NAMES[wd], dia: "", post: "", tarde2: "", out: "", weekend: wd === 0 || wd === 6 });
+    }
+    var prev = MONTHS.filter(function (m) { return m.key < mk; }).slice(-1)[0];
+    var owners = prev ? Object.assign({}, state.ownersByMonth[prev.key] || {}) : {};
+    var entry = { key: mk, year: y, month: m0, label: MONTH_NAMES[m0] + " " + y, defaultOwners: owners, defaultNecroRotation: "", defaultSchedule: sched };
+    registerMonthEntry(entry);
+    upsertExtraMonth(entry);
+    state.scheduleByMonth[mk] = cloneJson(sched);
+    state.ownersByMonth[mk] = Object.assign({}, owners);
+    state.necroRotationByMonth[mk] = prev ? state.necroRotationByMonth[prev.key] || "" : "";
+    persist();
+    monthSelectEls.forEach(function (sel) { buildMonthOptions(sel); sel.value = state.selectedMonth; });
+    if (typeof buildPlanMonthOptions === "function") buildPlanMonthOptions();
+    return true;
+  }
+  function goToDate(k) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k || "")) return;
+    var mk = k.slice(0, 7);
+    ensureMonth(mk);
+    if (state.selectedMonth !== mk) onMonthChange(mk);
+    daySelect.value = k;
+    daySelect.dispatchEvent(new Event("change"));
+  }
 
   // ---------- Day picker (fechas del mes seleccionado) ----------
   var daySelect = document.getElementById("day-select");
@@ -1845,6 +1920,7 @@
     renderNecroChecklist();
   });
   renderDaySelectOptions();
+  document.getElementById("post-date").addEventListener("change", function (e) { goToDate(e.target.value); });
 
   // Day strip: dropdowns bound to the same schedule entry as "Ajustes".
   function fillSingleSelect(el, value) {
@@ -1861,6 +1937,14 @@
   }
   function renderDayStrip() {
     var d = getDay(state.selectedDay);
+    var pdEl = document.getElementById("post-date");
+    if (pdEl) {
+      pdEl.value = state.selectedDay;
+      var hasPlan = (state.scheduleByMonth[state.selectedMonth] || []).some(function (x) { return x.post || x.tarde2 || x.dia; });
+      document.getElementById("post-date-info").innerHTML = xmlEscape(longDate(state.selectedDay)) +
+        (d.holiday ? " · <b>festivo: " + xmlEscape(d.holiday) + "</b>" : d.weekend ? " · fin de semana" : "") +
+        (hasPlan ? "" : '<br><span style="color:var(--warn);">Este mes no tiene planning: elige aquí POST, Tarde 2 y Día a mano, o importa el planning en la pestaña Planning.</span>');
+    }
     var postEl = document.getElementById("ds-post");
     var tarde2El = document.getElementById("ds-tarde2");
     var diaEl = document.getElementById("ds-dia");
@@ -1967,7 +2051,75 @@
   addDiasEl.addEventListener("input", updateNeoplasicaVisibility);
   updateNeoplasicaVisibility();
 
+  // ---- Varios botes de un caso de una vez (B26-000013-L, -C, -F…) ----
+  var botes = [];
+  var botesBox = document.getElementById("botes-box");
+  function nextBoteLetter() {
+    var used = botes.map(function (b) { return b.L; }), c = 65;
+    while (used.indexOf(String.fromCharCode(c)) !== -1 && c < 90) c++;
+    return String.fromCharCode(c);
+  }
+  function renderBotes() {
+    botesBox.style.display = botes.length ? "" : "none";
+    document.getElementById("botes-toggle").style.display = botes.length ? "none" : "";
+    addEspEl.disabled = addTipoEl.disabled = botes.length > 0;
+    document.getElementById("add-qty").disabled = botes.length > 0;
+    var wrap = document.getElementById("botes-rows");
+    wrap.innerHTML = "";
+    botes.forEach(function (b, i) {
+      var row = document.createElement("div");
+      row.className = "bote-row";
+      row.innerHTML = '<input type="text" maxlength="1" class="bote-letter" value="' + xmlEscape(b.L) + '" title="Letra del bote">' +
+        '<select class="bote-tipo">' + tipoOptionsHtml(b.val.split("||")[0], b.val.split("||")[1]) + '</select>' +
+        '<button type="button" class="btn-danger-text" title="Quitar este bote">×</button>';
+      row.querySelector(".bote-letter").addEventListener("input", function (e) { b.L = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); e.target.value = b.L; });
+      row.querySelector(".bote-tipo").addEventListener("change", function (e) { b.val = e.target.value; });
+      row.querySelector("button").addEventListener("click", function () { botes.splice(i, 1); renderBotes(); });
+      wrap.appendChild(row);
+    });
+  }
+  document.getElementById("botes-toggle").addEventListener("click", function () {
+    botes = [{ L: "A", val: addEspEl.value + "||" + addTipoEl.value }, { L: "B", val: addEspEl.value + "||" + addTipoEl.value }];
+    renderBotes();
+  });
+  document.getElementById("botes-add").addEventListener("click", function () {
+    var last = botes[botes.length - 1];
+    botes.push({ L: nextBoteLetter(), val: last ? last.val : addEspEl.value + "||" + addTipoEl.value });
+    renderBotes();
+  });
+  document.getElementById("botes-cancel").addEventListener("click", function () { botes = []; renderBotes(); });
+  function addBotes() {
+    var refEl = document.getElementById("add-ref"), ref = normRef(refEl.value);
+    if (!ref) { refEl.classList.add("ref-bad"); refEl.placeholder = "hace falta el nº del caso"; refEl.focus(); return; }
+    refEl.classList.remove("ref-bad");
+    var base = refBase(ref), seen = {};
+    var ok = botes.filter(function (b) { if (!b.L || seen[b.L]) return false; seen[b.L] = true; return true; });
+    if (!ok.length) return;
+    var dias = Math.max(0, parseInt(document.getElementById("add-dias").value, 10) || 0);
+    var nota = noAngles(document.getElementById("add-nota").value.trim());
+    var complex = document.getElementById("add-complex").checked;
+    var urgentBox = document.getElementById("add-urgent").checked;
+    var neoplasica = document.getElementById("add-neoplasica").checked;
+    var assignTo = addAssignEl.value || null;
+    ok.forEach(function (b) {
+      var parts = b.val.split("||"), row = DATA.find(function (r) { return r.esp === parts[0] && r.tipo === parts[1]; });
+      if (!row) return;
+      state.pending.push({
+        esp: row.esp, tipo: row.tipo, media: pieceMedia(row, complex), qty: 1, complex: complex,
+        urgent: urgentBox || AUTO_URGENT_SPECIALTIES.indexOf(row.esp) !== -1,
+        neoplasica: neoplasica, dias: dias, nota: nota, assignTo: assignTo, pid: newId(), ref: base + "-" + b.L
+      });
+    });
+    state.result = null;
+    botes = []; renderBotes();
+    refEl.value = ""; document.getElementById("add-nota").value = "";
+    repartoTouched();
+    renderPending();
+    renderResults();
+  }
+
   document.getElementById("add-piece-btn").addEventListener("click", function () {
+    if (botes.length) { addBotes(); return; }
     var esp = addEspEl.value;
     var tipo = addTipoEl.value;
     var qty = Math.max(1, parseInt(document.getElementById("add-qty").value, 10) || 1);
@@ -1983,7 +2135,7 @@
     var row = DATA.find(function (r) { return r.esp === esp && r.tipo === tipo; });
     if (!row) return;
     state.pending.push({
-      esp: esp, tipo: tipo, media: row.media, qty: qty, complex: complex, urgent: urgent,
+      esp: esp, tipo: tipo, media: pieceMedia(row, complex), qty: qty, complex: complex, urgent: urgent,
       neoplasica: neoplasica, dias: dias, nota: nota, assignTo: assignTo, pid: newId(), ref: qty === 1 ? ref : ""
     });
     refEl.value = "";
@@ -2005,13 +2157,13 @@
     var emptyHint = document.getElementById("pending-empty");
     list.innerHTML = "";
     var total = 0;
-    var umbral = state.retrasoUmbral || 0;
+    var umbral = DEFAULT_RETRASO_UMBRAL;
     state.pending.forEach(function (p, i) {
       total += p.media * p.qty;
       var li = document.createElement("li");
       li.className = delayRowClass(p, umbral).trim();
       li.innerHTML =
-        '<div><div class="pl-name">' + ((p.qty || 1) === 1 ? '<input class="ref-input" data-pi="' + i + '" placeholder="B00-000000" maxlength="11" value="' + xmlEscape(p.ref || "") + '" title="Nº de biopsia"> ' : '') + p.tipo +
+        '<div><div class="pl-name">' + ((p.qty || 1) === 1 ? '<input class="ref-input" data-pi="' + i + '" placeholder="nº biopsia" maxlength="20" value="' + xmlEscape(p.ref || "") + '" title="Nº de biopsia"> ' : '') + p.tipo +
         (p.urgent ? '<span class="pill-urgent">Urgente</span>' : '') +
         (p.complex ? '<span class="pill-complex">Compleja</span>' : '') +
         (p.neoplasica ? '<span class="pill-neoplasica">Neoplásica</span>' : '') +
@@ -2022,8 +2174,23 @@
         (delayFlag(p, umbral) ? '<div>' + delayFlag(p, umbral) + '</div>' : '') +
         '<div class="pl-meta">' + p.esp + ' · ' + p.qty + ' × ' + fmt1(p.media) + ' min' + diasEsperaHtml(p, umbral) + '</div>' +
         (p.nota ? '<div class="pl-note">' + xmlEscape(p.nota) + '</div>' : '') +
-        (p.cli ? '<div class="pl-note">' + cliLineHtml(p.cli) + '</div>' : '') + '</div>' +
+        (p.cli && cliText(p.cli) ? '<div class="pl-note" title="' + xmlEscape(cliText(p.cli)) + '">ⓘ ' + xmlEscape(shortText(cliText(p.cli), 60)) + '</div>' : '') + '</div>' +
         '<span class="num" style="margin-right:6px;">' + fmtMin(p.media * p.qty) + '</span>';
+      if (refLetters(p.ref).length > 1) {
+        var sp = document.createElement("button");
+        sp.className = "btn btn-ghost btn-sm";
+        sp.textContent = "Separar botes";
+        sp.title = "Una pieza por cada bote (" + refLetters(p.ref).join(", ") + "), para incluirlas por separado";
+        sp.addEventListener("click", function () {
+          var copies = refLetters(p.ref).map(function (L) {
+            return Object.assign(cloneJson(p), { ref: refBase(p.ref) + "-" + L, pid: newId(), qty: 1, oid: undefined });
+          });
+          state.pending.splice.apply(state.pending, [i, 1].concat(copies));
+          state.result = null;
+          repartoTouched(); renderPending(); renderResults();
+        });
+        li.appendChild(sp);
+      }
       var rm = document.createElement("button");
       rm.className = "btn-danger-text";
       rm.textContent = "Quitar";
@@ -2118,7 +2285,14 @@
     flat.sort(function (a, b) { return a.dateObj - b.dateObj; });
     return flat;
   }
+  // Día laborable anterior: va hacia atrás por el calendario (sirve también sin planning de ese mes:
+  // entonces solo salta fines de semana) y respeta los festivos del planning cuando lo hay.
   function previousWorkingDayDate(dateKey) {
+    var pdt = dateFromKey(dateKey);
+    for (var pi = 0; pi < 20; pi++) { pdt.setDate(pdt.getDate() - 1); if (isWorkingKey(dateKeyFromDate(pdt))) return pdt; }
+    return pdt;
+  }
+  function previousWorkingDayDateOld(dateKey) {
     var flat = flattenAllSchedule();
     var idx = -1;
     for (var i = 0; i < flat.length; i++) if (flat[i].dateKey === dateKey) { idx = i; break; }
@@ -2171,7 +2345,7 @@
   // servicio. "Nº de muestras" y "Retraso (días)" quedan como number (celda numérica en xlsx);
   // el resto son texto.
   function buildExcelRows(result) {
-    var umbral = (result.retrasoUmbral !== undefined ? result.retrasoUmbral : state.retrasoUmbral) || 0;
+    var umbral = DEFAULT_RETRASO_UMBRAL;
     var fechaInclusion = formatDDMMYYYY(dateForDay(result.dateKey));
     var fechaRecepcion = formatDDMMYYYY(previousWorkingDayDate(result.dateKey));
     var header = ["Ref Biopsia", "Caso de técnico", "Nº de muestras por estudio", "Fecha de recepción", "Fecha de inclusión",
@@ -2403,6 +2577,9 @@
     '.pill-deca{display:inline-block;font-size:.58rem;font-weight:700;padding:1px 5px;border-radius:4px;margin-left:5px;text-transform:uppercase;background:#dcecf1;color:#2f6f86;}',
     '.rc-item-top{display:flex;justify-content:space-between;gap:6px;font-size:.76rem;}',
     '.rc-item-name{font-weight:500;}',
+    '.rc-right{display:inline-flex;gap:6px;align-items:center;white-space:nowrap;}',
+    '.atraso-badge{font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:999px;color:#fff;}',
+    '.atraso-badge.warn{background:var(--warn);}','.atraso-badge.crit{background:var(--crit);}',
     '.pill-urgent,.pill-neoplasica{display:inline-block;font-size:.58rem;font-weight:700;letter-spacing:.02em;padding:1px 5px;border-radius:4px;margin-left:5px;text-transform:uppercase;}',
     '.pill-urgent{background:var(--warn-soft);color:var(--warn);}',
     '.pill-neoplasica{background:var(--crit-soft);color:var(--crit);}',
@@ -2456,7 +2633,7 @@
             (it.urgent ? '<span class="pill-urgent">Urgente</span>' : '') +
             (it.neoplasica ? '<span class="pill-neoplasica">Neoplásica</span>' : '') +
             (isDeca(r.dateKey, it.uid, it) ? '<span class="pill-deca">Descalcificación</span>' : '') +
-            '</span><span class="num">' + timeLabel(r.dateKey, it) + '</span></div>' +
+            '</span><span class="rc-right">' + atrasoBadge(it) + '<span class="num">' + timeLabel(r.dateKey, it) + '</span></span></div>' +
             (delayFlag(it, umbral) ? '<div>' + delayFlag(it, umbral) + '</div>' : '') +
             (it.note ? '<div class="rc-item-note">' + xmlEscape(it.note) + '</div>' : '') +
             (it.nota ? '<div class="rc-item-personal-note">' + xmlEscape(it.nota) + '</div>' : '') +
@@ -2504,7 +2681,7 @@
   }
 
   function generateHtmlExport(result) {
-    var umbral = (result.retrasoUmbral !== undefined ? result.retrasoUmbral : state.retrasoUmbral) || 0;
+    var umbral = DEFAULT_RETRASO_UMBRAL;
     var fechaInclusion = formatDDMMYYYY(dateForDay(result.dateKey));
     var bodyHtml = buildExportBodyHtml(result, umbral, true);
     var doc = '<!doctype html><html><head><meta charset="utf-8"><title>Reparto de inclusión — ' + xmlEscape(result.dayLabel) + '</title>' +
@@ -2856,7 +3033,7 @@
 
   function generateImageExport(result) {
     try {
-      var umbral = (result.retrasoUmbral !== undefined ? result.retrasoUmbral : state.retrasoUmbral) || 0;
+      var umbral = DEFAULT_RETRASO_UMBRAL;
       var canvas = renderResultToCanvas(result, umbral);
       var fechaInclusion = formatDDMMYYYY(dateForDay(result.dateKey));
       var filenameBase = "reparto_inclusion_" + fechaInclusion.replace(/\//g, "-");
@@ -2871,6 +3048,13 @@
 
   // ---------- Core allocation engine ----------
   document.getElementById("repartir-btn").addEventListener("click", function () {
+    var dsel = getDay(state.selectedDay);
+    if (!dsel.post && !dsel.tarde2) {
+      var info = document.getElementById("post-date-info");
+      info.innerHTML += '<br><b style="color:var(--crit);">Antes de calcular, elige quién está de POST y de Tarde 2 este día (aquí debajo).</b>';
+      document.getElementById("ds-post").focus();
+      return;
+    }
     state.result = computeReparto();
     repartoTouched();
     renderResults();
@@ -2899,7 +3083,7 @@
     }
 
     var restoItems = [];
-    var retrasoUmbral = state.retrasoUmbral || 0;
+    var retrasoUmbral = DEFAULT_RETRASO_UMBRAL;
 
     // 1. Manual overrides ("asignar directamente a") bypass owner routing, protection caps and
     //    the balancing pool entirely — applied last, in step 6, straight into their target.
@@ -3138,6 +3322,33 @@
       }
     }
 
+    // 7b. Mismo caso, mismo residente: los botes con el mismo nº de biopsia (B26-000013-A, -B…) que
+    //     hayan quedado repartidos entre varias personas se juntan en quien tenga más tiempo de ese caso
+    //     (o en quien se haya asignado a mano alguno). Se puede desactivar.
+    if (state.groupCases !== false) {
+      var cases = {};
+      Object.keys(people).forEach(function (n) {
+        ["manana", "tarde"].forEach(function (sl) {
+          people[n][sl].forEach(function (it) { var b = refBase(it.ref); if (b) (cases[b] = cases[b] || []).push({ n: n, sl: sl, it: it }); });
+        });
+      });
+      Object.keys(cases).forEach(function (b) {
+        var list = cases[b], owners = {};
+        list.forEach(function (x) { owners[x.n] = (owners[x.n] || 0) + x.it.w + 0.001; });
+        if (Object.keys(owners).length < 2) return;
+        var manual = list.filter(function (x) { return x.it.via === "manual"; })[0];
+        var target = manual ? manual.n : Object.keys(owners).sort(function (a, c) { return owners[c] - owners[a]; })[0];
+        var tslot = list.filter(function (x) { return x.n === target; })[0].sl;
+        list.forEach(function (x) {
+          if (x.n === target) return;
+          var arr = people[x.n][x.sl];
+          arr.splice(arr.indexOf(x.it), 1);
+          x.it.note = (x.it.note ? x.it.note + " · " : "") + "Junto con su caso";
+          people[target][tslot].push(x.it);
+        });
+      });
+    }
+
     // 8. Capacity check: 2 estaciones. Mañana: 9–16h menos comida (30min). Tarde:
     //    16–20h (última hora, con merienda, no cuenta).
     var mananaTotal = 0, tardeTotal = 0;
@@ -3259,7 +3470,7 @@
       if (name === r.tarde2) tags.push("Tarde 2");
       if (name === necroRotation) tags.push("Rotación NECRO");
 
-      var umbralSort = (r.retrasoUmbral !== undefined ? r.retrasoUmbral : state.retrasoUmbral) || 0;
+      var umbralSort = DEFAULT_RETRASO_UMBRAL;
       // Lista de trabajo ordenada: urgentes retrasadas, urgentes, y luego de más antigua a más nueva.
       sortWorkList(p);
 
@@ -3296,8 +3507,8 @@
             '<option value="tarde"' + (slotKey === "tarde" ? " selected" : "") + '>Tarde</option>';
           li.innerHTML =
             '<div class="rc-item-top"><label class="done-check"><input type="checkbox" class="done-input" data-uid="' + xmlEscape(it.uid || "") + '"' + (isDone ? " checked" : "") + ' title="Marcar como incluida"><span class="rc-item-name">' + it.tipo + '</span></label>' +
-            '<span class="num">' + timeLabel(r.dateKey, it) + '</span></div>' +
-            '<div><input class="ref-input card-ref" data-name="' + xmlEscape(name) + '" data-slot="' + slotKey + '" data-idx="' + ii + '" placeholder="B00-000000" maxlength="11" value="' + xmlEscape(it.ref || "") + '" title="Nº de biopsia"></div>' +
+            '<span class="rc-right">' + atrasoBadge(it) + '<span class="num">' + timeLabel(r.dateKey, it) + '</span></span></div>' +
+            '<div><input class="ref-input card-ref" data-name="' + xmlEscape(name) + '" data-slot="' + slotKey + '" data-idx="' + ii + '" placeholder="nº biopsia" maxlength="20" value="' + xmlEscape(it.ref || "") + '" title="Nº de biopsia"></div>' +
             '<div>' + (it.urgent ? '<span class="pill-urgent" style="margin-left:0;">Urgente</span>' : '') +
             (it.neoplasica ? '<span class="pill-neoplasica">Neoplásica</span>' : '') +
             (it.carriedFrom ? '<span class="pill-flag">Del ' + xmlEscape(shortDate(it.carriedFrom)) + '</span>' : '') +
@@ -3310,7 +3521,7 @@
             '<select class="person-select" data-name="' + name + '" data-slot="' + slotKey + '" data-idx="' + ii + '">' + personOpts + '</select>' +
             '<select class="franja-select" data-name="' + name + '" data-slot="' + slotKey + '" data-idx="' + ii + '">' + franjaOpts + '</select>' +
             '</div>' +
-            '<input class="nota-input" type="text" placeholder="Nota…" value="' + (it.nota ? it.nota.replace(/"/g, "&quot;") : "") + '" data-name="' + name + '" data-slot="' + slotKey + '" data-idx="' + ii + '">';
+            '<input class="nota-input" type="text" placeholder="Estado de la pieza (sin tumor, espero a adjunto, mal fijada…)" title="Nota sobre el estado o el procesado de la pieza" value="' + (it.nota ? it.nota.replace(/"/g, "&quot;") : "") + '" data-name="' + name + '" data-slot="' + slotKey + '" data-idx="' + ii + '">';
           ul.appendChild(li);
         });
         col.appendChild(ul);
@@ -3405,6 +3616,8 @@
     var list = state.scheduleByMonth[state.selectedMonth] || [];
     var dayOk = list.some(function (d) { return dateKeyFor(state.selectedMonth, d.day) === state.selectedDay; });
     if (!dayOk && list.length) state.selectedDay = dateKeyFor(state.selectedMonth, list[0].day);
+    if (!state.scheduleByMonth[planMonth]) planMonth = state.selectedMonth;
+    buildPlanMonthOptions();
     renderOwnerGrid();
     renderNecroRotationField();
     renderScheduleTable();
@@ -3412,6 +3625,11 @@
     renderDayStrip();
     renderNecroChecklist();
     renderTemplatePickers();
+    // que el planning nuevo llegue a toda la web: tu papel de hoy, previstas, reparto, campanas…
+    if (extrasReady) {
+      renderMeBar(); renderPrevistas(); renderDeDia(); renderResults(); renderOrgAssigned();
+      if (typeof renderPlanShare === "function") renderPlanShare();
+    }
   }
 
   function upsertExtraMonth(entry) {
@@ -4109,10 +4327,15 @@
         summary.push("<b>" + MONTH_NAMES[m.month] + " " + m.year + "</b> " + (existed ? "sustituido" : "añadido") + ": " + working + " días laborables" + rotNote);
       });
       months.forEach(function (m) { delete state.planMod[m.key]; planTouchMonth(m.key); });
-      state.selectedMonth = months[0].key;
-      state.selectedDay = dateKeyFor(months[0].key, 1);
+      // El mes importado se ve en Planning; el día de POST sigue siendo el de hoy (si está en el planning),
+      // aunque se haya importado el mes siguiente.
+      planMonth = months[0].key;
+      var tk = todayKey();
+      if (scheduleEntryForKey(tk)) { state.selectedMonth = tk.slice(0, 7); state.selectedDay = tk; }
+      else if (!scheduleEntryForKey(state.selectedDay)) { state.selectedMonth = months[0].key; state.selectedDay = dateKeyFor(months[0].key, 1); }
       persist();
       refreshAfterPlanningChange();
+      if (typeof renderPlanShare === "function") renderPlanShare();
       var html = "✓ " + summary.join("<br>✓ ") +
         (fsDir ? "<br>Guardado en la carpeta compartida: en un minuto lo ven todos." : "<br>Ojo: no hay carpeta compartida conectada (pestaña DÍA), así que de momento solo está en este navegador.");
       if (warnings.length) html += "<br><b>Revisa:</b><ul><li>" + warnings.slice(0, 25).join("</li><li>") + "</li>" + (warnings.length > 25 ? "<li>…y " + (warnings.length - 25) + " avisos más</li>" : "") + "</ul>";
@@ -4372,13 +4595,13 @@
   }
   function ddReadForm() {
     return {
-      nombre: noAngles(document.getElementById("dd-nombre").value.trim()),
+      nombre: noAngles(document.getElementById("dd-nombre").value.trim().toUpperCase()),
       edad: document.getElementById("dd-edad").value.trim(),
       sexo: document.getElementById("dd-sexo").value,
       esp: ddEspEl.value, tipo: ddTipoEl.value,
       neo: document.getElementById("dd-neo").checked,
       intraop: document.getElementById("dd-intraop").checked,
-      loc: noAngles(document.getElementById("dd-loc").value.trim()),
+      loc: "", // ahora todo va en «Información clínica / SAP»
       clin: noAngles(document.getElementById("dd-clin").value.trim())
     };
   }
@@ -4389,8 +4612,8 @@
     if (e) { ddEspEl.value = e.esp; refreshDdTipo(e.tipo); }
     document.getElementById("dd-neo").checked = !!(e && e.neo);
     document.getElementById("dd-intraop").checked = !!(e && e.intraop);
-    document.getElementById("dd-loc").value = e ? e.loc || "" : "";
-    document.getElementById("dd-clin").value = e ? e.clin || "" : "";
+    // las fichas antiguas tenían «Localización» aparte: se juntan en el campo único
+    document.getElementById("dd-clin").value = e ? [e.loc ? "Localización: " + e.loc : "", e.clin || ""].filter(Boolean).join(" · ") : "";
     ddEditingId = e ? e.id : null;
     document.getElementById("dd-form-title").textContent = e ? "Editar pieza prevista" : "Añadir pieza prevista";
     document.getElementById("dd-save-btn").textContent = e ? "Guardar cambios" : "Añadir a previstas";
@@ -4434,13 +4657,13 @@
       var li = document.createElement("li");
       li.className = "dd-item";
       var row = DATA.find(function (r) { return r.esp === e.esp && r.tipo === e.tipo; });
-      var who = [e.nombre, e.edad ? e.edad + " a" : "", e.sexo].filter(Boolean).join(" · ");
+      var who = [e.nombre, e.edad ? e.edad + " a" : "", sexoLabel(e.sexo)].filter(Boolean).join(" · ");
       li.innerHTML =
-        '<div class="dd-main"><div><span class="dd-who">' + xmlEscape(who || "(sin nombre)") + '</span>' +
+        '<div class="dd-main"><div><span class="dd-who">' + xmlEscape(who || "(sin iniciales)") + '</span>' +
         (e.added ? '<span class="pill-flag">En el reparto</span>' : '') +
         (e.from ? '<span class="pill-flag">Rescatada del ' + xmlEscape(shortDate(e.from)) + '</span>' : '') +
         (e.resc ? '<span class="pill-sinclasificar">Pasada al ' + xmlEscape(shortDate(e.resc)) + '</span>' : '') +
-        (e.desc ? '<span class="pill-sinclasificar">No llegará</span>' : '') + '</div>' +
+        (e.excl ? '<span class="pill-sinclasificar">' + xmlEscape(EXCL_REASONS[e.excl] || "No pasa al reparto") + '</span>' : (e.desc ? '<span class="pill-sinclasificar">No llegará</span>' : '')) + '</div>' +
         '<div class="pl-meta">' + xmlEscape(e.esp) + ' · ' + xmlEscape(e.tipo) + (row ? ' · ' + row.media + ' min' : '') + '</div>' +
         (clinicalNote(e) ? '<div class="dd-clin">' + xmlEscape(clinicalNote(e)) + '</div>' : '') + '</div>';
       var btns = document.createElement("div");
@@ -4518,34 +4741,91 @@
   var prevChecked = {};
   // Previstas de días anteriores que nadie marcó como llegadas (ni pasadas a otro día ni descartadas),
   // de las fechas anteriores a refKey (hasta 14 días).
+  // Marca de tiempo siempre creciente (dos cambios seguidos de una misma pieza nunca empatan al juntar).
+  function bumpMod(o) { o.mod = Math.max(Date.now(), (+o.mod || 0) + 1); }
   function ddFind(k, id) { return ddList(k).filter(function (x) { return x.id === id; })[0] || null; }
   function lateDeDia(refKey) {
     var out = [];
     daysBackFrom(refKey, 14).forEach(function (k) {
-      ddList(k).forEach(function (e) { if (!e.added && !e.resc && !e.desc) out.push({ k: k, e: e }); });
+      ddList(k).forEach(function (e) { if (!e.added && !e.resc && !e.desc && !e.excl) out.push({ k: k, e: e }); });
     });
     return out;
   }
+  // Las previstas del día salen marcadas por defecto (casi todas pasan al reparto); las atrasadas, no.
+  function prevIsChecked(e, late) { return prevChecked[e.id] !== undefined ? !!prevChecked[e.id] : !late; }
+  function prevSelectable() {
+    var recKey = dateKeyFromDate(previousWorkingDayDate(state.selectedDay));
+    return ddList(recKey).filter(function (e) { return !e.added && !e.desc && !e.excl; });
+  }
+  function syncPrevAll() {
+    var list = prevSelectable(), box = document.getElementById("prev-all");
+    document.getElementById("prev-all-wrap").style.display = list.length > 1 ? "" : "none";
+    box.checked = list.length > 0 && list.every(function (e) { return prevIsChecked(e, false); });
+    box.indeterminate = !box.checked && list.some(function (e) { return prevIsChecked(e, false); });
+  }
+  document.getElementById("prev-all").addEventListener("change", function (ev) {
+    prevSelectable().forEach(function (e) { prevChecked[e.id] = ev.target.checked; });
+    renderPrevistas();
+  });
+  // Deshace «pasar al reparto»: quita la pieza de las pendientes y del reparto de este día y la deja
+  // otra vez como prevista (o apartada con un motivo, si se elige uno).
+  function unaddPrevista(key, id, reason) {
+    var cur = ddFind(key, id);
+    if (!cur) return;
+    var pids = [];
+    state.pending = state.pending.filter(function (p) { if (p.fromDeDia === id) { if (p.pid) pids.push(p.pid); return false; } return true; });
+    if (state.result) Object.keys(state.result.people).forEach(function (n) {
+      ["manana", "tarde"].forEach(function (sl) {
+        state.result.people[n][sl] = state.result.people[n][sl].filter(function (it) { return pids.indexOf(String(it.uid || "").split("-")[0]) === -1; });
+      });
+    });
+    cur.added = false; bumpMod(cur);
+    if (reason) { cur.excl = reason; cur.exclAt = todayKey(); cur.exclBy = state.me || ""; }
+    prevChecked[id] = false;
+    persist(); fsSchedule(key);
+    repartoTouched();
+    renderPending(); renderResults(); renderPrevistas(); renderPendientesTab();
+    if (document.getElementById("panel-dedia").classList.contains("active")) renderDeDia();
+  }
   function prevItemLi(e, key, late) {
     var li = document.createElement("li");
-    li.className = "prev-item" + (e.added ? " done" : "");
-    var who = [e.nombre, e.edad ? e.edad + " a" : "", e.sexo].filter(Boolean).join(" · ");
+    li.className = "prev-item" + (e.added ? " added" : "");
+    var who = [e.nombre, e.edad ? e.edad + " a" : "", sexoLabel(e.sexo)].filter(Boolean).join(" · ");
     li.innerHTML =
-      '<label class="prev-check"><input type="checkbox"' + (e.added ? " checked disabled" : (prevChecked[e.id] ? " checked" : "")) + '>' +
-      '<span style="min-width:0;"><span class="dd-who">' + xmlEscape(who || "(sin nombre)") + '</span>' +
+      '<label class="prev-check"><input type="checkbox"' + (e.added ? " checked disabled" : (prevIsChecked(e, late) ? " checked" : "")) + '>' +
+      '<span style="min-width:0;"><span class="dd-who">' + xmlEscape(who || "(sin iniciales)") + '</span>' +
       (late ? '<span class="pill-flag">Prevista el ' + xmlEscape(shortDate(key)) + '</span>' : '') +
       (e.from ? '<span class="pill-flag">Rescatada del ' + xmlEscape(shortDate(e.from)) + '</span>' : '') +
-      (e.added ? '<span class="pill-flag">Ya en el reparto</span>' : '') +
+      (e.added ? '<span class="pill-flag">En el reparto</span>' : '') +
       (clinicalNote(e) ? '<div class="dd-clin">' + xmlEscape(clinicalNote(e)) + '</div>' : '') +
       '</span></label>' +
-      '<select' + (e.added ? " disabled" : "") + ' title="Cirugía / tipo de pieza (cámbialo si fue otra)">' + tipoOptionsHtml(e.esp, e.tipo) + '</select>';
+      (e.added
+        ? '<div class="prev-added-row"><button type="button" class="btn btn-ghost btn-sm prev-undo" title="La quita del reparto y vuelve a ser una prevista sin pasar">Deshacer: quitar del reparto</button>' +
+          '<select class="excl-select" title="Si al final no va al reparto (técnico, cancelada…), la quita del reparto y la aparta con ese motivo">' +
+          '<option value="">¿No era para el reparto?</option>' + Object.keys(EXCL_REASONS).map(function (k) { return '<option value="' + k + '">Quitar: ' + EXCL_REASONS[k] + '</option>'; }).join("") + '</select></div>'
+        : '<select class="tipo-select" title="Cirugía / tipo de pieza (cámbialo si fue otra)">' + tipoOptionsHtml(e.esp, e.tipo) + '</select>' +
+          '<select class="excl-select" title="Si esta prevista no pasa al reparto, por qué (no se borra: se puede recuperar en «Piezas por incluir»)">' +
+          '<option value="">Pasa al reparto si llega</option>' + Object.keys(EXCL_REASONS).map(function (k) { return '<option value="' + k + '">No pasa: ' + EXCL_REASONS[k] + '</option>'; }).join("") + '</select>');
     li.style.flexDirection = "column";
     li.style.alignItems = "stretch";
-    li.querySelector("input").addEventListener("change", function (ev) { prevChecked[e.id] = ev.target.checked; renderPrevAddBtn(); });
-    li.querySelector("select").addEventListener("change", function (ev) {
+    li.querySelector("input").addEventListener("change", function (ev) { prevChecked[e.id] = ev.target.checked; renderPrevAddBtn(); syncPrevAll(); });
+    var undo = li.querySelector(".prev-undo");
+    if (undo) undo.addEventListener("click", function () { unaddPrevista(key, e.id, ""); });
+    var exSel = li.querySelector("select.excl-select");
+    if (exSel) exSel.addEventListener("change", function () {
+      if (!exSel.value) return;
+      if (e.added) { unaddPrevista(key, e.id, exSel.value); return; }
+      var cur = ddFind(key, e.id) || e;
+      cur.excl = exSel.value; cur.exclAt = todayKey(); cur.exclBy = state.me || ""; bumpMod(cur);
+      delete prevChecked[e.id];
+      persist(); fsSchedule(key); renderPrevistas(); renderPendientesTab();
+      if (document.getElementById("panel-dedia").classList.contains("active")) renderDeDia();
+    });
+    var tSel = li.querySelector("select.tipo-select");
+    if (tSel) tSel.addEventListener("change", function (ev) {
       var parts = ev.target.value.split("||");
       var cur = ddFind(key, e.id) || e; // la lista puede haberse renovado al leer la carpeta
-      cur.esp = parts[0]; cur.tipo = parts[1]; cur.mod = Date.now();
+      cur.esp = parts[0]; cur.tipo = parts[1]; bumpMod(cur);
       persist();
       fsSchedule(key);
       if (document.getElementById("panel-dedia").classList.contains("active")) renderDeDia();
@@ -4565,7 +4845,10 @@
     var list = ddList(recKey);
     document.getElementById("prev-sub").textContent = "Apuntadas por quien estuvo de día el " + longDate(recKey) + " (día de recepción de este reparto).";
     ul.innerHTML = "";
-    list.filter(function (e) { return !e.desc; }).forEach(function (e) { ul.appendChild(prevItemLi(e, recKey, false)); });
+    list.filter(function (e) { return !e.desc && !e.excl; }).forEach(function (e) { ul.appendChild(prevItemLi(e, recKey, false)); });
+    var nEx = list.filter(function (e) { return e.excl && !e.added; }).length;
+    if (nEx) { var exLi = document.createElement("li"); exLi.className = "prev-item"; exLi.style.opacity = "0.7";
+      exLi.innerHTML = '<span class="pl-meta">' + nEx + ' prevista(s) de este día no pasan al reparto (técnico, cancelada…). Se pueden consultar y recuperar en «Piezas por incluir».</span>'; ul.appendChild(exLi); }
     var empty = document.getElementById("prev-empty");
     empty.style.display = list.length ? "none" : "block";
     empty.textContent = "No hay piezas previstas apuntadas en «DÍA» para el " + longDate(recKey) + ".";
@@ -4577,6 +4860,7 @@
     lul.innerHTML = "";
     late.forEach(function (x) { lul.appendChild(prevItemLi(x.e, x.k, true)); });
     renderPrevAddBtn();
+    syncPrevAll();
   }
   document.getElementById("prev-add-btn").addEventListener("click", function () {
     var recKey = dateKeyFromDate(previousWorkingDayDate(state.selectedDay));
@@ -4584,7 +4868,7 @@
     var cands = ddList(recKey).map(function (e) { return { k: recKey, e: e }; }).concat(lateDeDia(recKey));
     cands.forEach(function (x) {
       var e = x.e;
-      if (e.added || !prevChecked[e.id]) return;
+      if (e.added || e.desc || e.excl || !prevIsChecked(e, x.k !== recKey)) return;
       var row = DATA.find(function (r) { return r.esp === e.esp && r.tipo === e.tipo; });
       if (!row) return;
       state.pending.push({
@@ -4592,11 +4876,11 @@
         urgent: AUTO_URGENT_SPECIALTIES.indexOf(row.esp) !== -1, neoplasica: false, dias: 0,
         nota: "", assignTo: null, fromDeDia: e.id, pid: newId(),
         lateFrom: x.k !== recKey ? x.k : "",
-        // Ficha clínica para POST: sin nombre (el nombre solo está en DÍA, para reconocer la pieza).
+        // Ficha clínica para POST: sin iniciales (las iniciales solo están en DÍA, para reconocer la pieza).
         cli: { edad: e.edad || "", sexo: e.sexo || "", neo: !!e.neo, intraop: !!e.intraop, loc: e.loc || "", clin: e.clin || "", dd: e.from || x.k }
       });
       e.added = true;
-      e.mod = Date.now();
+      bumpMod(e);
       delete prevChecked[e.id];
       touched[x.k] = true;
       n++;
@@ -4620,9 +4904,9 @@
       var e = x.e, li = document.createElement("li");
       li.className = "dd-item";
       var row = DATA.find(function (r) { return r.esp === e.esp && r.tipo === e.tipo; });
-      var who = [e.nombre, e.edad ? e.edad + " a" : "", e.sexo].filter(Boolean).join(" · ");
+      var who = [e.nombre, e.edad ? e.edad + " a" : "", sexoLabel(e.sexo)].filter(Boolean).join(" · ");
       li.innerHTML =
-        '<div class="dd-main"><div><span class="dd-who">' + xmlEscape(who || "(sin nombre)") + '</span>' +
+        '<div class="dd-main"><div><span class="dd-who">' + xmlEscape(who || "(sin iniciales)") + '</span>' +
         '<span class="pill-flag">Prevista el ' + xmlEscape(shortDate(x.k)) + '</span>' +
         (x.k === todayPostRec && k === todayKey() ? '<span class="pill-urgent" title="Es la lista que POST está repasando hoy">Hoy en POST</span>' : '') +
         (e.from ? '<span class="pill-flag">Rescatada del ' + xmlEscape(shortDate(e.from)) + '</span>' : '') + '</div>' +
@@ -4638,7 +4922,7 @@
         var copy = cleanPiece(e);
         copy.id = newId(); copy.from = e.from || x.k; copy.added = false; copy.resc = ""; copy.desc = false; copy.mod = Date.now();
         list.push(copy);
-        e.resc = k; e.mod = Date.now();
+        e.resc = k; bumpMod(e);
         persist(); renderDeDia(); renderPrevistas();
         fsSchedule(x.k); fsSchedule(k);
       });
@@ -4646,7 +4930,7 @@
       drop.addEventListener("click", function () {
         if (drop.dataset.armed !== "1") { drop.dataset.armed = "1"; drop.textContent = "¿Seguro?"; return; }
         e = ddFind(x.k, e.id) || e;
-        e.desc = true; e.mod = Date.now();
+        e.desc = true; e.excl = "nollega"; e.exclAt = todayKey(); e.exclBy = state.me || ""; bumpMod(e);
         persist(); renderDeDia(); renderPrevistas();
         fsSchedule(x.k);
       });
@@ -4670,7 +4954,10 @@
       loc: noAngles(e.loc), clin: noAngles(e.clin), added: !!e.added, mod: +e.mod || 0,
       from: /^\d{4}-\d{2}-\d{2}$/.test(e.from || "") ? e.from : "",
       resc: /^\d{4}-\d{2}-\d{2}$/.test(e.resc || "") ? e.resc : "",
-      desc: !!e.desc
+      desc: !!e.desc,
+      excl: EXCL_REASONS[e.excl] ? e.excl : (e.desc ? "nollega" : ""),
+      exclAt: /^\d{4}-\d{2}-\d{2}$/.test(e.exclAt || "") ? e.exclAt : "",
+      exclBy: RESIDENT_MASTER.indexOf(e.exclBy) !== -1 ? e.exclBy : ""
     };
   }
   var FS_SUPPORTED = (function () {
@@ -4895,7 +5182,7 @@
     idbDel("dir").catch(function () {});
     renderFsStatus();
   });
-  ddDateEl.addEventListener("change", function () { fsSchedule(ddKey()); });
+  ddDateEl.addEventListener("change", function () { ensureMonth(ddKey().slice(0, 7)); fsSchedule(ddKey()); });
   daySelect.addEventListener("change", function () { fsSchedule(dateKeyFromDate(previousWorkingDayDate(state.selectedDay))); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) fsSyncVisible(); });
   setInterval(function () { if (!document.hidden) fsSyncVisible(); }, 60000);
@@ -4933,7 +5220,7 @@
   document.getElementById("email-btn").addEventListener("click", function () {
     if (!state.result) return;
     var r = state.result;
-    var umbral = (r.retrasoUmbral !== undefined ? r.retrasoUmbral : state.retrasoUmbral) || 0;
+    var umbral = DEFAULT_RETRASO_UMBRAL;
     var t = reportTexts(r);
     var to = parseEmails(state.emails);
     var canvas;
@@ -4966,7 +5253,7 @@
     btn.addEventListener("click", function () {
       if (!state.result) return;
       var r = state.result;
-      var umbral = (r.retrasoUmbral !== undefined ? r.retrasoUmbral : state.retrasoUmbral) || 0;
+      var umbral = DEFAULT_RETRASO_UMBRAL;
       var t = reportTexts(r);
       var url = renderResultToCanvas(r, umbral).toDataURL("image/png");
       var bin = atob(url.split(",")[1]), arr = new Uint8Array(bin.length);
@@ -5328,11 +5615,15 @@
   // ---- Limpieza de lo que llega de la carpeta (la escribe cualquiera del servicio) ----
   function allowedName(n) { return RESIDENT_MASTER.indexOf(n) !== -1 ? n : ""; }
   var VIA_OK = ["rotación", "post", "tarde", "manual"];
+  // Una pieza compleja (más complicada de lo normal o que hay que consultar con un adjunto) suma 10 min.
+  var COMPLEX_EXTRA_MIN = 10;
+  function pieceMedia(row, complex) { return row.media + (complex ? COMPLEX_EXTRA_MIN : 0); }
+  function sexoLabel(v) { return v === "F" ? "Mujer" : v === "M" ? "Hombre" : ""; }
   function cleanItem(it) {
     if (!it) return null;
     var row = DATA.find(function (r) { return r.esp === it.esp && r.tipo === it.tipo; });
     if (!row) return null;
-    var o = { esp: row.esp, tipo: row.tipo, media: row.media, complex: !!it.complex, urgent: !!it.urgent,
+    var o = { esp: row.esp, tipo: row.tipo, media: pieceMedia(row, it.complex), complex: !!it.complex, urgent: !!it.urgent,
       dias: Math.max(0, parseInt(it.dias, 10) || 0), neoplasica: !!it.neoplasica, nota: noAngles(it.nota || "") };
     if (it.note) o.note = noAngles(it.note);
     if (VIA_OK.indexOf(it.via) !== -1) o.via = it.via;
@@ -5342,11 +5633,11 @@
     if (/^\d{4}-\d{2}-\d{2}$/.test(it.decaSince || "")) o.decaSince = it.decaSince;
     if (/^\d{4}-\d{2}-\d{2}$/.test(it.decaConf || "")) o.decaConf = it.decaConf;
     if (typeof it.oid === "string" && /^[a-z0-9-]{1,40}$/.test(it.oid)) o.oid = it.oid;
-    if (typeof it.ref === "string" && /^B\d{2}-\d{6}$/.test(it.ref)) o.ref = it.ref;
+    if (typeof it.ref === "string" && REF_RE.test(it.ref)) o.ref = it.ref;
     if (it.cli && typeof it.cli === "object") {
       var c = it.cli, txt = function (v, n) { return noAngles(String(v || "")).slice(0, n); };
       o.cli = { edad: txt(c.edad, 3), sexo: c.sexo === "M" || c.sexo === "F" ? c.sexo : "", neo: !!c.neo, intraop: !!c.intraop,
-        loc: txt(c.loc, 80), clin: txt(c.clin, 300), dd: /^\d{4}-\d{2}-\d{2}$/.test(c.dd || "") ? c.dd : "" };
+        loc: txt(c.loc, 80), clin: txt(c.clin, 500), dd: /^\d{4}-\d{2}-\d{2}$/.test(c.dd || "") ? c.dd : "" };
     }
     if (Array.isArray(it.hist) && it.hist.length) o.hist = it.hist.filter(function (h) { return h && /^\d{4}-\d{2}-\d{2}$/.test(h.d || ""); })
       .slice(-120).map(function (h) { return { d: h.d, w: allowedName(h.w) || "sin repartir" }; });
@@ -5719,7 +6010,7 @@
     if (state.me && names.indexOf(state.me) > 0) { names.splice(names.indexOf(state.me), 1); names.unshift(state.me); }
     if (!names.length) { box.style.display = "none"; return; }
     box.style.display = "";
-    var umbral = state.retrasoUmbral || 0;
+    var umbral = DEFAULT_RETRASO_UMBRAL;
     var html = "";
     names.forEach(function (n) {
       var list = e.arrastre[n].slice().sort(workCmp);
@@ -5730,7 +6021,7 @@
         var isDone = isMarked(state.selectedDay, it.uid), inDeca = isDeca(state.selectedDay, it.uid, it);
         html += '<li class="rc-item' + delayRowClass(it, umbral) + (isDone ? " rc-done" : "") + (inDeca && !isDone ? " rc-deca" : "") + '">' +
           '<div class="rc-item-top"><label class="done-check"><input type="checkbox" class="arr-done" data-uid="' + xmlEscape(it.uid) + '"' + (isDone ? " checked" : "") + '>' +
-          '<span class="rc-item-name">' + (it.ref ? '<span class="ref-tag">' + xmlEscape(it.ref) + '</span> ' : '') + xmlEscape(it.tipo) + '</span></label><span class="num">' + fmtMin(it.media) + '</span></div>' +
+          '<span class="rc-item-name">' + (it.ref ? '<span class="ref-tag">' + xmlEscape(it.ref) + '</span> ' : '') + xmlEscape(it.tipo) + '</span></label><span class="rc-right">' + atrasoBadge(it) + '<span class="num">' + fmtMin(it.media) + '</span></span></div>' +
           '<div><span class="pill-flag" style="margin-left:0;">Del ' + xmlEscape(shortDate(it.carriedFrom)) + '</span>' +
           (it.neoplasica ? '<span class="pill-neoplasica">Neoplásica</span>' : '') +
           (inDeca ? '<span class="pill-deca">Descalcificación desde ' + xmlEscape(shortDate(decaSinceOf(state.selectedDay, it.uid, it))) + '</span>' : '') +
@@ -5820,7 +6111,7 @@
 
   // ---- Pestaña «Piezas por incluir» ----
   var PRIO_COLOR = { green: "var(--good)", orange: "var(--warn)", red: "var(--crit)", purple: "var(--hema)" };
-  ["pp-who", "pp-esp", "pp-deca", "pp-late"].forEach(function (id) {
+  ["pp-who", "pp-esp", "pp-deca", "pp-late", "pp-excl"].forEach(function (id) {
     document.getElementById(id).addEventListener("change", renderPendientesTab);
   });
   function renderPendientesTab() {
@@ -5873,21 +6164,45 @@
         '<td style="white-space:nowrap;">' + xmlEscape(av(r.who)) + '</td>' +
         '<td class="num">' + (it.dias ? it.dias + ' d' : 'nueva') + '</td>' +
         '<td>' + estado.join(" ") + '</td>' +
-        '<td style="min-width:220px;">' + (r.pending && !pendingOid(it) ? (it.cli ? cliLineHtml(it.cli) : '') : infoBlockHtml(k, r.pending ? Object.assign({}, it, { oid: pendingOid(it) }) : it)) + '</td>' +
+        '<td style="min-width:220px;">' + (r.pending && !pendingOid(it) ? (it.cli ? xmlEscape(shortText(cliText(it.cli), 60)) : '') : infoBlockHtml(k, r.pending ? Object.assign({}, it, { oid: pendingOid(it) }) : it)) + '</td>' +
         '<td>' + hist.join(' <span style="color:var(--ink-faint)">→</span> ') + '</td></tr>';
     }).join("");
-    document.getElementById("pp-empty").style.display = shown.length ? "none" : "block";
+    // Previstas que no pasaron al reparto (técnico, cirugía cancelada…): se guardan 14 días para poder recuperarlas.
+    var exRows = [];
+    if (document.getElementById("pp-excl").checked) {
+      [todayKey()].concat(daysBackFrom(todayKey(), 14)).forEach(function (dk) {
+        ddList(dk).forEach(function (e) { if (e.excl && !e.added && (!espVal || e.esp === espVal)) exRows.push({ k: dk, e: e }); });
+      });
+      document.getElementById("pp-tbody").insertAdjacentHTML("beforeend", exRows.map(function (x) {
+        var e = x.e, c = { edad: e.edad, sexo: e.sexo, neo: e.neo, intraop: e.intraop, loc: e.loc, clin: e.clin };
+        return '<tr style="opacity:0.75;"><td class="tipo-name">' + xmlEscape(e.tipo) + '</td>' +
+          '<td><span class="esp-tag">' + xmlEscape(e.esp) + '</span></td><td>—</td><td class="num">—</td>' +
+          '<td><span class="pill-sinclasificar" style="margin-left:0;">' + xmlEscape(EXCL_REASONS[e.excl] || e.excl) + '</span>' +
+          '<div style="margin-top:4px;"><button class="btn btn-ghost btn-sm" data-recover="' + xmlEscape(x.k + "|" + e.id) + '" title="Vuelve a las previstas de POST para poder pasarla al reparto">Recuperar</button></div></td>' +
+          '<td style="min-width:220px;">' + cliLineHtml(c) + '</td>' +
+          '<td><span class="hist-chip">Prevista el ' + xmlEscape(shortDate(x.k)) + '</span>' + (e.exclAt ? ' <span class="hist-chip">Apartada el ' + xmlEscape(shortDate(e.exclAt)) + (e.exclBy ? ' por ' + xmlEscape(av(e.exclBy)) : '') + '</span>' : '') + '</td></tr>';
+      }).join(""));
+      document.querySelectorAll("#pp-tbody button[data-recover]").forEach(function (bt) {
+        bt.addEventListener("click", function () {
+          var parts = bt.dataset.recover.split("|"), e = ddFind(parts[0], parts[1]);
+          if (!e) return;
+          e.excl = ""; e.desc = false; e.exclAt = ""; e.exclBy = ""; bumpMod(e);
+          persist(); fsSchedule(parts[0]); renderPrevistas(); renderPendientesTab();
+        });
+      });
+    }
+    document.getElementById("pp-empty").style.display = shown.length || exRows.length ? "none" : "block";
   }
 
   // ---- Información clínica de cada pieza (ficha de DÍA, sin nombre) y notas que añade cualquiera ----
   // La ficha viaja con la pieza (cli: edad, sexo, neoadyuvancia, intraop., localización, otros datos);
-  // el nombre del paciente se queda solo en DÍA. Las notas se guardan por pieza (oid, que no cambia
+  // las iniciales del paciente se quedan solo en DÍA. Las notas se guardan por pieza (oid, que no cambia
   // al pasar de un día a otro) en repartoExtra[k].notes y se juntan entre ordenadores nota a nota.
   function itemOid(it) { return (it && (it.oid || it.uid)) || ""; }
   function pendingOid(p) { return p.oid || ((p.qty || 1) === 1 && p.pid ? p.pid + "-0" : ""); }
   function cliLineHtml(c) {
     if (!c) return "";
-    var who = [c.edad ? c.edad + " a" : "", c.sexo].filter(Boolean).join(" · ");
+    var who = [c.edad ? c.edad + " a" : "", sexoLabel(c.sexo)].filter(Boolean).join(" · ");
     var bits = [];
     if (c.neo) bits.push("Neoadyuvancia");
     if (c.intraop) bits.push("posible intraop.");
@@ -5915,23 +6230,40 @@
   function cleanNotes(n) { return mergeAllNotes(n, {}); }
   function notesOf(k, oid) { var e = state.repartoExtra[k]; return (e && e.notes && oid && e.notes[oid]) || []; }
   var infoOpen = {}, noteDrafts = {};
+  function cliText(c) {
+    if (!c) return "";
+    var who = [c.edad ? c.edad + " a" : "", sexoLabel(c.sexo)].filter(Boolean).join(" · ");
+    var bits = [];
+    if (c.neo) bits.push("Neoadyuvancia");
+    if (c.intraop) bits.push("posible intraop.");
+    if (c.loc) bits.push("Localización: " + c.loc);
+    if (c.clin) bits.push(c.clin);
+    return [who, bits.join(" · ")].filter(Boolean).join(" · ");
+  }
+  function shortText(t, n) { t = String(t || ""); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + "…" : t; }
+  // Información clínica de la pieza (ficha de DÍA / SAP + lo que añada cualquiera): una sola vez,
+  // en una línea corta con «…»; al pulsarla se despliega todo y se puede añadir más.
   function infoBlockHtml(k, it) {
     var oid = itemOid(it);
     if (!oid) return "";
     var notes = notesOf(k, oid);
-    var html = it.cli ? cliLineHtml(it.cli) : "";
-    html += '<details class="cli-details" data-oid="' + xmlEscape(oid) + '"' + (infoOpen[oid] ? " open" : "") + '><summary>Info clínica' +
-      (notes.length ? " · " + notes.length + (notes.length === 1 ? " nota" : " notas") : "") + '</summary>';
-    if (it.cli && it.cli.dd) html += '<div class="cli-src">Ficha apuntada en DÍA el ' + xmlEscape(shortDate(it.cli.dd)) + '.</div>';
-    else if (!it.cli) html += '<div class="cli-src">Sin ficha de DÍA (pieza añadida a mano).</div>';
+    var full = cliText(it.cli);
+    var head = full || (notes.length ? notes[0].txt : "");
+    var html = '<details class="cli-details" data-oid="' + xmlEscape(oid) + '"' + (infoOpen[oid] ? " open" : "") + '>' +
+      '<summary title="Información clínica / SAP (pulsa para ver todo o añadir)"><span class="cli-ico">ⓘ</span> ' +
+      (head ? xmlEscape(shortText(head, 60)) : '<span style="color:var(--ink-faint);">Información clínica: añadir</span>') +
+      (notes.length && full ? ' <span class="cli-count">+' + notes.length + '</span>' : (notes.length > 1 ? ' <span class="cli-count">+' + (notes.length - 1) + '</span>' : '')) + '</summary>';
+    if (full) html += '<div class="cli-note"><span>Ficha de DÍA' + (it.cli.dd ? ' · ' + xmlEscape(shortDate(it.cli.dd)) : '') + '</span>' + xmlEscape(full) + '</div>';
     notes.forEach(function (n) {
       var t = new Date(n.t);
-      html += '<div class="cli-note"><span>' + xmlEscape(n.by || "sin nombre") + " · " + pad2(t.getDate()) + "/" + pad2(t.getMonth() + 1) + " " + pad2(t.getHours()) + ":" + pad2(t.getMinutes()) + '</span>' + xmlEscape(n.txt) + '</div>';
+      html += '<div class="cli-note"><span>' + xmlEscape(av(n.by) || "sin nombre") + " · " + pad2(t.getDate()) + "/" + pad2(t.getMonth() + 1) + " " + pad2(t.getHours()) + ":" + pad2(t.getMinutes()) + '</span>' + xmlEscape(n.txt) + '</div>';
     });
-    html += '<div class="cli-add"><input type="text" maxlength="300" placeholder="Añadir información…" data-note-input="' + xmlEscape(oid) + '" value="' + xmlEscape(noteDrafts[oid] || "") + '">' +
+    if (!full && !notes.length) html += '<div class="cli-src">Sin ficha de DÍA (pieza añadida a mano).</div>';
+    html += '<div class="cli-add"><input type="text" maxlength="300" placeholder="Añadir información clínica…" data-note-input="' + xmlEscape(oid) + '" value="' + xmlEscape(noteDrafts[oid] || "") + '">' +
       '<button class="btn btn-ghost btn-sm" data-add-note="' + xmlEscape(oid) + '">Añadir</button></div></details>';
     return html;
   }
+
   function addNote(k, oid, txt) {
     txt = noAngles(String(txt || "").trim()).slice(0, 300);
     if (!oid || !txt) return;
@@ -6046,7 +6378,7 @@
   function fsSyncPlanning() {
     if (!fsDir) return Promise.resolve(false);
     return fsReadName("planning.json", "reparto-inclusion-planning").then(function (remote) {
-      var changed = false;
+      var changed = false, newMonth = false;
       var remoteRecs = remote && Array.isArray(remote.months) ? remote.months.map(cleanRemoteRecord).filter(Boolean) : [];
       remoteRecs.forEach(function (rr) {
         var known = MONTHS.some(function (m) { return m.key === rr.key; });
@@ -6061,7 +6393,7 @@
           state.necroRotationByMonth[rr.key] = rr.necroRotation;
           rr.schedule.forEach(function (e) { if (e.m) pm.days[e.day] = { t: e.m, by: e.mby }; });
           if (rr.ownersMod.t) pm.owners = { t: rr.ownersMod.t, by: rr.ownersMod.by };
-          changed = true;
+          changed = true; newMonth = true;
           return;
         }
         var list = state.scheduleByMonth[rr.key] = state.scheduleByMonth[rr.key] || [];
@@ -6085,7 +6417,17 @@
           changed = true;
         }
       });
-      if (changed) { persist(); refreshAfterPlanningChange(); renderResults(); }
+      if (changed) {
+        persist(); refreshAfterPlanningChange();
+        // Si acaba de llegar de la carpeta el mes de hoy (p. ej. noviembre) y POST estaba en otro mes, ir a hoy.
+        var tk = todayKey();
+        if (newMonth && scheduleEntryForKey(tk) && state.selectedDay !== tk) {
+          onMonthChange(tk.slice(0, 7));
+          state.selectedDay = tk; daySelect.value = tk; persist();
+          renderDayStrip(); renderNecroChecklist(); ensureRepartoDay(); renderMeBar();
+        }
+        renderResults();
+      }
       var local = MONTHS.map(function (m) { return planRecord(m.key); }).filter(Boolean);
       var norm = function (recs) { return JSON.stringify(recs.slice().sort(function (a, b) { return a.key < b.key ? -1 : 1; })); };
       if (remote && norm(local) === norm(remoteRecs)) return changed;
@@ -6103,8 +6445,8 @@
   function renderPlanShare() {
     var el = document.getElementById("plan-share");
     if (!el) return;
-    document.getElementById("plan-title").textContent = monthEntryForKey(state.selectedMonth).label;
-    var pm = state.planMod[state.selectedMonth] || { days: {} }, last = null;
+    document.getElementById("plan-title").textContent = monthEntryForKey(planMonth).label;
+    var pm = state.planMod[planMonth] || { days: {} }, last = null;
     Object.keys(pm.days || {}).forEach(function (d) { if (!last || pm.days[d].t > last.t) last = pm.days[d]; });
     if (pm.owners && (!last || pm.owners.t > last.t)) last = pm.owners;
     var who = last && last.t ? " · Último cambio: " + xmlEscape(last.by || "sin nombre") + " el " + fmtWhen(last.t) : "";
@@ -6437,7 +6779,7 @@
   // Al abrir: el reparto de hoy, si hoy está en el planning (si no, se queda la última fecha vista).
   (function openOnToday() {
     var tk = todayKey(), mk = tk.slice(0, 7);
-    if (!scheduleEntryForKey(tk)) return;
+    ensureMonth(mk); // aunque no haya planning de este mes, se trabaja con la fecha de hoy
     if (state.selectedMonth !== mk) onMonthChange(mk);
     state.selectedDay = tk;
     daySelect.value = tk;
