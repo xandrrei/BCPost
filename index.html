@@ -454,6 +454,7 @@
   .bote-row .bote-letter { width: 38px; text-align: center; font-family: "IBM Plex Mono", monospace; font-weight: 700; text-transform: uppercase; padding: 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
   .bote-row select { flex: 1; min-width: 0; padding: 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.82rem; }
   .prev-item.added { background: var(--good-soft); }
+  .hora-tag { display: inline-block; font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; color: var(--ink); }
   .prev-added-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .prev-added-row select { flex: 1; min-width: 150px; }
   .prev-all { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 600; margin: 0 0 8px; cursor: pointer; }
@@ -598,6 +599,10 @@
             <label for="dd-tipo">Cirugía / tipo de pieza</label>
             <select id="dd-tipo"></select>
           </div>
+          <div class="field" style="max-width:180px;">
+            <label for="dd-hora">Hora de la cirugía</label>
+            <input type="time" id="dd-hora" step="300">
+          </div>
           <div class="checkbox-row">
             <input type="checkbox" id="dd-neo">
             <label for="dd-neo">Tratamiento neoadyuvante</label>
@@ -621,6 +626,8 @@
           <ul class="pending-list" id="dd-list"></ul>
           <p class="empty-hint" id="dd-empty">Aún no hay piezas previstas para este día.</p>
           <div class="result-actions" style="margin-top:10px;">
+            <button class="btn btn-primary btn-sm" id="dd-view-btn">Ver / imprimir la lista</button>
+            <button class="btn btn-ghost btn-sm" id="dd-table-btn">Descargar la lista (tabla)</button>
             <button class="btn btn-ghost btn-sm" id="dd-export-btn">Guardar copia (archivo)</button>
             <label class="btn btn-ghost btn-sm" for="dd-import-file" style="display:inline-block;">Cargar copia</label>
             <input type="file" id="dd-import-file" accept=".json,application/json" hidden>
@@ -1996,9 +2003,11 @@
   renderNecroChecklist();
 
   // ---------- Add piece ----------
+  // Especialidades en orden alfabético para los desplegables.
+  function espSorted() { return ESPECIALIDADES.slice().sort(function (a, b) { return a.localeCompare(b, "es", { sensitivity: "base" }); }); }
   var addEspEl = document.getElementById("add-esp");
   var addTipoEl = document.getElementById("add-tipo");
-  ESPECIALIDADES.forEach(function (e) {
+  espSorted().forEach(function (e) {
     var o = document.createElement("option");
     o.value = e; o.textContent = e;
     addEspEl.appendChild(o);
@@ -4660,7 +4669,7 @@
   var ddTipoEl = document.getElementById("dd-tipo");
   var ddEditingId = null;
   ddDateEl.value = todayKey();
-  ESPECIALIDADES.forEach(function (e) { var o = document.createElement("option"); o.value = e; o.textContent = e; ddEspEl.appendChild(o); });
+  espSorted().forEach(function (e) { var o = document.createElement("option"); o.value = e; o.textContent = e; ddEspEl.appendChild(o); });
   function refreshDdTipo(selected) {
     ddTipoEl.innerHTML = "";
     DATA.filter(function (r) { return r.esp === ddEspEl.value; }).forEach(function (r) {
@@ -4682,6 +4691,14 @@
     if (e.clin) bits.push(e.clin);
     return noAngles(bits.join(" · "));
   }
+  function cleanHora(v) { var m = String(v || "").match(/^(\d{1,2}):(\d{2})/); return m && +m[1] < 24 && +m[2] < 60 ? ("0" + m[1]).slice(-2) + ":" + m[2] : ""; }
+  // Previstas por hora de cirugía (las que no tienen hora, al final, en el orden en que se apuntaron).
+  function byHora(list) {
+    return list.map(function (e, i) { return { e: e, i: i }; }).sort(function (a, b) {
+      var ha = a.e.hora || "99:99", hb = b.e.hora || "99:99";
+      return ha < hb ? -1 : ha > hb ? 1 : a.i - b.i;
+    }).map(function (x) { return x.e; });
+  }
   function ddReadForm() {
     return {
       nombre: noAngles(document.getElementById("dd-nombre").value.trim().toUpperCase()),
@@ -4690,6 +4707,7 @@
       esp: ddEspEl.value, tipo: ddTipoEl.value,
       neo: document.getElementById("dd-neo").checked,
       intraop: document.getElementById("dd-intraop").checked,
+      hora: cleanHora(document.getElementById("dd-hora").value),
       loc: "", // ahora todo va en «Información clínica / SAP»
       clin: noAngles(document.getElementById("dd-clin").value.trim())
     };
@@ -4699,6 +4717,7 @@
     document.getElementById("dd-edad").value = e ? e.edad || "" : "";
     document.getElementById("dd-sexo").value = e ? e.sexo || "" : "";
     if (e) { ddEspEl.value = e.esp; refreshDdTipo(e.tipo); }
+    document.getElementById("dd-hora").value = e ? e.hora || "" : "";
     document.getElementById("dd-neo").checked = !!(e && e.neo);
     document.getElementById("dd-intraop").checked = !!(e && e.intraop);
     // las fichas antiguas tenían «Localización» aparte: se juntan en el campo único
@@ -4741,14 +4760,14 @@
     else who.textContent = "";
     var ul = document.getElementById("dd-list");
     ul.innerHTML = "";
-    var list = ddList(k);
+    var list = byHora(ddList(k));
     list.forEach(function (e) {
       var li = document.createElement("li");
       li.className = "dd-item";
       var row = DATA.find(function (r) { return r.esp === e.esp && r.tipo === e.tipo; });
       var who = [e.nombre, e.edad ? e.edad + " a" : "", sexoLabel(e.sexo)].filter(Boolean).join(" · ");
       li.innerHTML =
-        '<div class="dd-main"><div><span class="dd-who">' + xmlEscape(who || "(sin iniciales)") + '</span>' +
+        '<div class="dd-main"><div>' + (e.hora ? '<span class="hora-tag">🕘 ' + xmlEscape(e.hora) + '</span>' : '') + '<span class="dd-who">' + xmlEscape(who || "(sin iniciales)") + '</span>' +
         (e.added ? '<span class="pill-flag">En el reparto</span>' : '') +
         (e.from ? '<span class="pill-flag">Rescatada del ' + xmlEscape(shortDate(e.from)) + '</span>' : '') +
         (e.resc ? '<span class="pill-sinclasificar">Pasada al ' + xmlEscape(shortDate(e.resc)) + '</span>' : '') +
@@ -4779,6 +4798,38 @@
   renderDeDia();
 
   // Copia en archivo (para pasar a otro ordenador). Incluye datos de pacientes: tratarla como tal.
+  // Lista de previstas del día como documento legible (tabla), para verla, imprimirla o guardarla.
+  function ddTableHtml(k) {
+    var list = byHora(ddList(k)).filter(function (e) { return !e.excl && !e.desc; });
+    var entry = scheduleEntryForKey(k);
+    var cell = function (v) { return '<td>' + xmlEscape(v || "") + '</td>'; };
+    var rows = list.map(function (e, i) {
+      var row = DATA.find(function (r) { return r.esp === e.esp && r.tipo === e.tipo; });
+      var clin = [e.neo ? "Neoadyuvancia" : "", e.intraop ? "Posible intraop." : "", e.loc ? "Localización: " + e.loc : "", e.clin || ""].filter(Boolean).join(" · ");
+      return '<tr>' + cell(String(i + 1)) + cell(e.hora) + '<td><b>' + xmlEscape(e.nombre || "") + '</b></td>' + cell(e.edad ? e.edad + " a" : "") + cell(sexoLabel(e.sexo)) +
+        cell(e.esp) + cell(e.tipo + (row ? " (" + row.media + " min)" : "")) + cell(clin) + '</tr>';
+    }).join("");
+    var total = list.reduce(function (a, e) { var r = DATA.find(function (x) { return x.esp === e.esp && x.tipo === e.tipo; }); return a + (r ? r.media : 0); }, 0);
+    return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Previstas ' + k + '</title><style>' +
+      'body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:24px;color:#222;}h1{font-size:20px;margin:0 0 4px;}p{margin:0 0 14px;color:#555;font-size:13px;}' +
+      'table{border-collapse:collapse;width:100%;font-size:13px;}th,td{border:1px solid #bbb;padding:6px 8px;text-align:left;vertical-align:top;}th{background:#eee;}' +
+      'tr:nth-child(even) td{background:#fafafa;}.no-print{margin-bottom:14px;}@media print{.no-print{display:none;}body{margin:10mm;}}' +
+      '</style></head><body><div class="no-print"><button onclick="window.print()">Imprimir</button></div>' +
+      '<h1>Piezas previstas · ' + xmlEscape(longDate(k)) + '</h1>' +
+      '<p>De día: ' + xmlEscape((entry && entry.dia) || "—") + ' · Se incluyen el ' + xmlEscape(longDate(nextWorkingKey(k))) + ' · ' + list.length + ' pieza(s) · ' + xmlEscape(fmtMin(total)) + '. Documento interno: lleva las iniciales de los pacientes.</p>' +
+      '<table><thead><tr><th>#</th><th>Hora</th><th>Iniciales</th><th>Edad</th><th>Sexo</th><th>Especialidad</th><th>Cirugía / pieza</th><th>Información clínica / SAP</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="8">No hay piezas previstas.</td></tr>') + '</tbody></table></body></html>';
+  }
+  document.getElementById("dd-view-btn").addEventListener("click", function () {
+    var html = ddTableHtml(ddKey());
+    var w = null;
+    try { w = window.open("", "_blank"); } catch (err) { w = null; }
+    if (w && w.document) { w.document.open(); w.document.write(html); w.document.close(); }
+    else offerDownload("previstas_" + ddKey() + ".html", html, "text/html;charset=utf-8"); // si el navegador bloquea la ventana nueva
+  });
+  document.getElementById("dd-table-btn").addEventListener("click", function () {
+    offerDownload("previstas_" + ddKey() + ".html", ddTableHtml(ddKey()), "text/html;charset=utf-8");
+  });
   document.getElementById("dd-export-btn").addEventListener("click", function () {
     var k = ddKey();
     var payload = { app: "reparto-inclusion-dedia", version: 1, fecha: k, piezas: ddList(k) };
@@ -4817,7 +4868,7 @@
   // ---------- Reparto del día: previstas del día de recepción → reparto ----------
   function tipoOptionsHtml(esp, tipo) {
     var html = "";
-    ESPECIALIDADES.forEach(function (e) {
+    espSorted().forEach(function (e) {
       html += '<optgroup label="' + xmlEscape(e) + '">';
       DATA.filter(function (r) { return r.esp === e; }).forEach(function (r) {
         var v = r.esp + "||" + r.tipo;
@@ -4882,7 +4933,7 @@
     var who = [e.nombre, e.edad ? e.edad + " a" : "", sexoLabel(e.sexo)].filter(Boolean).join(" · ");
     li.innerHTML =
       '<label class="prev-check"><input type="checkbox"' + (e.added ? " checked disabled" : (prevIsChecked(e, late) ? " checked" : "")) + '>' +
-      '<span style="min-width:0;"><span class="dd-who">' + xmlEscape(who || "(sin iniciales)") + '</span>' +
+      '<span style="min-width:0;">' + (e.hora ? '<span class="hora-tag">🕘 ' + xmlEscape(e.hora) + '</span>' : '') + '<span class="dd-who">' + xmlEscape(who || "(sin iniciales)") + '</span>' +
       (late ? '<span class="pill-flag">Prevista el ' + xmlEscape(shortDate(key)) + '</span>' : '') +
       (e.from ? '<span class="pill-flag">Rescatada del ' + xmlEscape(shortDate(e.from)) + '</span>' : '') +
       (e.added ? '<span class="pill-flag">En el reparto</span>' : '') +
@@ -4934,7 +4985,7 @@
     var list = ddList(recKey);
     document.getElementById("prev-sub").textContent = "Apuntadas por quien estuvo de día el " + longDate(recKey) + " (día de recepción de este reparto).";
     ul.innerHTML = "";
-    list.filter(function (e) { return !e.desc && !e.excl; }).forEach(function (e) { ul.appendChild(prevItemLi(e, recKey, false)); });
+    byHora(list).filter(function (e) { return !e.desc && !e.excl; }).forEach(function (e) { ul.appendChild(prevItemLi(e, recKey, false)); });
     var nEx = list.filter(function (e) { return e.excl && !e.added; }).length;
     if (nEx) { var exLi = document.createElement("li"); exLi.className = "prev-item"; exLi.style.opacity = "0.7";
       exLi.innerHTML = '<span class="pl-meta">' + nEx + ' prevista(s) de este día no pasan al reparto (técnico, cancelada…). Se pueden consultar y recuperar en «Piezas por incluir».</span>'; ul.appendChild(exLi); }
@@ -5039,7 +5090,7 @@
   function cleanPiece(e) {
     return {
       id: String(e.id), nombre: noAngles(e.nombre), edad: String(e.edad || ""), sexo: e.sexo === "M" || e.sexo === "F" ? e.sexo : "",
-      esp: String(e.esp || ""), tipo: String(e.tipo || ""), neo: !!e.neo, intraop: !!e.intraop,
+      esp: String(e.esp || ""), tipo: String(e.tipo || ""), neo: !!e.neo, intraop: !!e.intraop, hora: cleanHora(e.hora),
       loc: noAngles(e.loc), clin: noAngles(e.clin), added: !!e.added, mod: +e.mod || 0,
       from: /^\d{4}-\d{2}-\d{2}$/.test(e.from || "") ? e.from : "",
       resc: /^\d{4}-\d{2}-\d{2}$/.test(e.resc || "") ? e.resc : "",
