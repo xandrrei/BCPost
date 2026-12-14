@@ -637,7 +637,7 @@
           <div class="field-row">
             <div class="field" style="flex:2;">
               <label for="dd-nombre">Iniciales del paciente</label>
-              <input type="text" id="dd-nombre" maxlength="6" autocomplete="off" placeholder="p. ej. JGP" style="text-transform:uppercase;">
+              <input type="text" id="dd-nombre" maxlength="7" autocomplete="off" placeholder="p. ej. JGP" style="text-transform:uppercase;">
             </div>
             <div class="field qty">
               <label for="dd-edad">Edad</label>
@@ -670,7 +670,7 @@
           </div>
           <div class="field">
             <label for="dd-clin">Información clínica / SAP</label>
-            <textarea id="dd-clin" rows="3" maxlength="500" placeholder="Lo que sacas de la historia clínica: localización del tumor, diagnóstico previo (p. ej. CDI mama izq. CSE, respuesta completa en RM)…"></textarea>
+            <textarea id="dd-clin" rows="3" placeholder="Lo que sacas de la historia clínica: localización del tumor, diagnóstico previo (p. ej. CDI mama izq. CSE, respuesta completa en RM)…"></textarea>
           </div>
           <button class="btn btn-primary btn-block" id="dd-save-btn">Añadir a previstas</button>
           <button class="btn btn-ghost btn-block" id="dd-cancel-btn" style="margin-top:8px; display:none;">Cancelar edición</button>
@@ -6156,7 +6156,7 @@
     if (it.cli && typeof it.cli === "object") {
       var c = it.cli, txt = function (v, n) { return noAngles(String(v || "")).slice(0, n); };
       o.cli = { edad: txt(c.edad, 3), sexo: c.sexo === "M" || c.sexo === "F" ? c.sexo : "", neo: !!c.neo, intraop: !!c.intraop,
-        loc: txt(c.loc, 80), clin: txt(c.clin, 500), dd: /^\d{4}-\d{2}-\d{2}$/.test(c.dd || "") ? c.dd : "" };
+        loc: noAngles(String(c.loc || "")), clin: noAngles(String(c.clin || "")), dd: /^\d{4}-\d{2}-\d{2}$/.test(c.dd || "") ? c.dd : "" };
     }
     if (Array.isArray(it.hist) && it.hist.length) o.hist = it.hist.filter(function (h) { return h && /^\d{4}-\d{2}-\d{2}$/.test(h.d || ""); })
       .slice(-120).map(function (h) { return { d: h.d, w: allowedName(h.w) || "sin repartir" }; });
@@ -6783,7 +6783,7 @@
     var byId = {};
     (a || []).concat(b || []).forEach(function (n) {
       if (!n || !/^[a-z0-9]{1,30}$/.test(n.id || "")) return;
-      byId[n.id] = { id: n.id, t: +n.t || 0, by: allowedName(n.by), txt: noAngles(String(n.txt || "")).slice(0, 300) };
+      byId[n.id] = { id: n.id, t: +n.t || 0, by: allowedName(n.by), txt: noAngles(String(n.txt || "")) };
     });
     return Object.keys(byId).map(function (id) { return byId[id]; }).sort(function (x, y) { return x.t - y.t || (x.id < y.id ? -1 : 1); });
   }
@@ -6827,13 +6827,13 @@
       html += '<div class="cli-note"><span>' + xmlEscape(av(n.by) || "sin nombre") + " · " + pad2(t.getDate()) + "/" + pad2(t.getMonth() + 1) + " " + pad2(t.getHours()) + ":" + pad2(t.getMinutes()) + '</span>' + xmlEscape(n.txt) + '</div>';
     });
     if (!full && !notes.length) html += '<div class="cli-src">Sin ficha de DÍA (pieza añadida a mano).</div>';
-    html += '<div class="cli-add"><input type="text" maxlength="300" placeholder="Añadir información clínica…" data-note-input="' + xmlEscape(oid) + '" value="' + xmlEscape(noteDrafts[oid] || "") + '">' +
+    html += '<div class="cli-add"><input type="text" placeholder="Añadir información clínica…" data-note-input="' + xmlEscape(oid) + '" value="' + xmlEscape(noteDrafts[oid] || "") + '">' +
       '<button class="btn btn-ghost btn-sm" data-add-note="' + xmlEscape(oid) + '">Añadir</button></div></details>';
     return html;
   }
 
   function addNote(k, oid, txt) {
-    txt = noAngles(String(txt || "").trim()).slice(0, 300);
+    txt = noAngles(String(txt || "").trim());
     if (!oid || !txt) return;
     var ex = extraOf(k);
     ex.notes[oid] = mergeNotes(ex.notes[oid], [{ id: newId(), t: Date.now(), by: state.me || "", txt: txt }]);
