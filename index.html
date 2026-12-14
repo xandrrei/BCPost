@@ -469,6 +469,13 @@
   .adj-field input { width: 48px; padding: 2px 4px; }
   .rec-check { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); margin-right: 8px; cursor: pointer; }
   .dd-item.rec { background: var(--good-soft); }
+  .dd-item.intraop, .prev-item.intraop { box-shadow: inset 4px 0 0 var(--warn); }
+  .dd-tipo { font-weight: 700; font-size: 0.95rem; }
+  .dd-min { font-size: 0.78rem; color: var(--ink-faint); margin-left: 6px; }
+  .dd-pat { font-size: 0.82rem; color: var(--ink-soft); margin-top: 3px; }
+  .dd-pat .dd-who { font-weight: 600; color: var(--ink); }
+  .pill-intraop { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; margin-left: 6px; background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); }
+  .pill-neo { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 1px 7px; border-radius: 999px; margin-left: 6px; background: var(--eosin-soft); color: var(--eosin); }
   .dd-item.rec .rec-check { color: var(--good); }
   .pill-rec { display: inline-block; font-size: 0.72rem; font-weight: 700; color: var(--good); margin-left: 6px; }
   .prev-ref-row { display: flex; align-items: center; gap: 6px; }
@@ -4909,10 +4916,18 @@
     if (e.clin) bits.push(e.clin);
     return noAngles(bits.join(" · "));
   }
+  // Información clínica sin lo que ya sale como etiqueta (neoadyuvancia, intraop).
+  function clinRest(e) { return noAngles([e.loc ? "Localización: " + e.loc : "", e.clin || ""].filter(Boolean).join(" · ")); }
+  function prevFlagsHtml(e) {
+    return (e.intraop ? '<span class="pill-intraop" title="Posible intraoperatoria">⚠️ Posible intraop</span>' : '') +
+      (e.neo ? '<span class="pill-neo">Neoadyuvancia</span>' : '');
+  }
   function cleanHora(v) { var m = String(v || "").match(/^(\d{1,2}):(\d{2})/); return m && +m[1] < 24 && +m[2] < 60 ? ("0" + m[1]).slice(-2) + ":" + m[2] : ""; }
-  // Previstas por hora de cirugía (las que no tienen hora, al final, en el orden en que se apuntaron).
+  // Orden de las previstas: primero las de posible intraoperatoria; dentro de cada grupo, por hora
+  // de cirugía (las que no tienen hora, al final, en el orden en que se apuntaron).
   function byHora(list) {
     return list.map(function (e, i) { return { e: e, i: i }; }).sort(function (a, b) {
+      if (!!a.e.intraop !== !!b.e.intraop) return a.e.intraop ? -1 : 1;
       var ha = a.e.hora || "99:99", hb = b.e.hora || "99:99";
       return ha < hb ? -1 : ha > hb ? 1 : a.i - b.i;
     }).map(function (x) { return x.e; });
@@ -4981,19 +4996,21 @@
     var list = byHora(ddList(k));
     list.forEach(function (e) {
       var li = document.createElement("li");
-      li.className = "dd-item" + (e.rec ? " rec" : "");
+      li.className = "dd-item" + (e.rec ? " rec" : "") + (e.intraop ? " intraop" : "");
       var row = DATA.find(function (r) { return r.esp === e.esp && r.tipo === e.tipo; });
       var who = [e.nombre, e.edad ? e.edad + " a" : "", sexoLabel(e.sexo)].filter(Boolean).join(" · ");
       li.innerHTML =
         '<div class="dd-main"><div><label class="rec-check" title="Márcala cuando la pieza llegue a la sala, para que quien recibe por la tarde sepa cuáles han llegado">' +
         '<input type="checkbox" class="rec-input"' + (e.rec ? ' checked' : '') + '> ' + (e.rec ? 'Recibida' + (e.recAt ? ' ' + xmlEscape(e.recAt) : '') + (e.recBy ? ' · ' + xmlEscape(e.recBy) : '') : 'Recibida') + '</label>' +
-        (e.hora ? '<span class="hora-tag">🕘 ' + xmlEscape(e.hora) + '</span>' : '') + '<span class="dd-who">' + xmlEscape(who || "(sin iniciales)") + '</span>' +
+        (e.hora ? '<span class="hora-tag">🕘 ' + xmlEscape(e.hora) + '</span>' : '') +
+        '<span class="esp-tag">' + xmlEscape(e.esp) + '</span> <span class="dd-tipo">' + xmlEscape(e.tipo) + '</span>' +
+        (row ? '<span class="dd-min">' + row.media + ' min</span>' : '') + prevFlagsHtml(e) +
         (e.added ? '<span class="pill-flag">En el reparto</span>' : '') +
         (e.from ? '<span class="pill-flag">Rescatada del ' + xmlEscape(shortDate(e.from)) + '</span>' : '') +
         (e.resc ? '<span class="pill-sinclasificar">Pasada al ' + xmlEscape(shortDate(e.resc)) + '</span>' : '') +
         (e.excl ? '<span class="pill-sinclasificar">' + xmlEscape(EXCL_REASONS[e.excl] || "No pasa al reparto") + '</span>' : (e.desc ? '<span class="pill-sinclasificar">No llegará</span>' : '')) + '</div>' +
-        '<div class="pl-meta">' + xmlEscape(e.esp) + ' · ' + xmlEscape(e.tipo) + (row ? ' · ' + row.media + ' min' : '') + '</div>' +
-        (clinicalNote(e) ? '<div class="dd-clin">' + xmlEscape(clinicalNote(e)) + '</div>' : '') + '</div>';
+        '<div class="dd-pat"><span class="dd-who">' + xmlEscape(who || "(sin iniciales)") + '</span></div>' +
+        (clinRest(e) ? '<div class="dd-clin">' + xmlEscape(clinRest(e)) + '</div>' : '') + '</div>';
       li.querySelector("input.rec-input").addEventListener("change", function (ev) {
         var cur = ddFind(k, e.id) || e;
         cur.rec = ev.target.checked;
@@ -5035,20 +5052,29 @@
     var cell = function (v) { return '<td>' + xmlEscape(v || "") + '</td>'; };
     var rows = list.map(function (e, i) {
       var row = DATA.find(function (r) { return r.esp === e.esp && r.tipo === e.tipo; });
-      var clin = [e.neo ? "Neoadyuvancia" : "", e.intraop ? "Posible intraop." : "", e.loc ? "Localización: " + e.loc : "", e.clin || ""].filter(Boolean).join(" · ");
-      return '<tr>' + cell(String(i + 1)) + cell(e.rec ? "✓" + (e.recAt ? " " + e.recAt : "") : "") + cell(e.hora) + '<td><b>' + xmlEscape(e.nombre || "") + '</b></td>' + cell(e.edad ? e.edad + " a" : "") + cell(sexoLabel(e.sexo)) +
-        cell(e.esp) + cell(e.tipo + (row ? " (" + row.media + " min)" : "")) + cell(clin) + '</tr>';
+      var flags = (e.intraop ? '<span class="io">⚠️ Posible intraop</span>' : '') + (e.neo ? '<span class="neo">Neoadyuvancia</span>' : '');
+      return '<tr' + (e.intraop ? ' class="r-io"' : '') + '>' + cell(String(i + 1)) + cell(e.rec ? "✓" + (e.recAt ? " " + e.recAt : "") : "") + cell(e.hora) +
+        '<td><span class="esp">' + xmlEscape(e.esp) + '</span></td>' +
+        '<td><b class="tipo">' + xmlEscape(e.tipo) + '</b>' + (row ? ' <span class="min">' + row.media + ' min</span>' : '') + (flags ? '<div>' + flags + '</div>' : '') + '</td>' +
+        '<td><b>' + xmlEscape(e.nombre || "") + '</b>' + (e.edad || e.sexo ? '<br><span class="min">' + xmlEscape([e.edad ? e.edad + " a" : "", sexoLabel(e.sexo)].filter(Boolean).join(" · ")) + '</span>' : '') + '</td>' +
+        cell(clinRest(e)) + '</tr>';
     }).join("");
     var total = list.reduce(function (a, e) { var r = DATA.find(function (x) { return x.esp === e.esp && x.tipo === e.tipo; }); return a + (r ? r.media : 0); }, 0);
     return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Previstas ' + k + '</title><style>' +
       'body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:24px;color:#222;}h1{font-size:20px;margin:0 0 4px;}p{margin:0 0 14px;color:#555;font-size:13px;}' +
       'table{border-collapse:collapse;width:100%;font-size:13px;}th,td{border:1px solid #bbb;padding:6px 8px;text-align:left;vertical-align:top;}th{background:#eee;}' +
       'tr:nth-child(even) td{background:#fafafa;}.no-print{margin-bottom:14px;}@media print{.no-print{display:none;}body{margin:10mm;}}' +
+      '.esp{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 7px;border-radius:5px;background:#ece3f1;color:#402a54;}' +
+      '.tipo{font-size:14px;}.min{color:#777;font-size:12px;}' +
+      '.io{display:inline-block;margin-top:3px;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:#f3e3cb;color:#7a4f1c;border:1px solid #a6702f;margin-right:4px;}' +
+      '.neo{display:inline-block;margin-top:3px;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:#f3dee1;color:#a8586a;}' +
+      'tr.r-io td{background:#fdf6ec !important;}tr.r-io td:first-child{border-left:4px solid #a6702f;}' +
+      '*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
       '</style></head><body><div class="no-print"><button onclick="window.print()">Imprimir</button></div>' +
       '<h1>Piezas previstas · ' + xmlEscape(longDate(k)) + '</h1>' +
-      '<p>De día: ' + xmlEscape((entry && entry.dia) || "—") + ' · Se incluyen el ' + xmlEscape(longDate(nextWorkingKey(k))) + ' · ' + list.length + ' pieza(s) · ' + xmlEscape(fmtMin(total)) + '. Documento interno: lleva las iniciales de los pacientes.</p>' +
-      '<table><thead><tr><th>#</th><th>Recibida</th><th>Hora</th><th>Iniciales</th><th>Edad</th><th>Sexo</th><th>Especialidad</th><th>Cirugía / pieza</th><th>Información clínica / SAP</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="9">No hay piezas previstas.</td></tr>') + '</tbody></table></body></html>';
+      '<p>De día: ' + xmlEscape((entry && entry.dia) || "—") + ' · Se incluyen el ' + xmlEscape(longDate(nextWorkingKey(k))) + ' · ' + list.length + ' pieza(s) · ' + xmlEscape(fmtMin(total)) + (list.some(function (e) { return e.intraop; }) ? ' · ⚠️ ' + list.filter(function (e) { return e.intraop; }).length + ' posible(s) intraop (arriba)' : '') + '. Documento interno: lleva las iniciales de los pacientes.</p>' +
+      '<table><thead><tr><th>#</th><th>Recibida</th><th>Hora</th><th>Especialidad</th><th>Cirugía / pieza</th><th>Paciente</th><th>Información clínica / SAP</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="7">No hay piezas previstas.</td></tr>') + '</tbody></table></body></html>';
   }
   document.getElementById("dd-view-btn").addEventListener("click", function () {
     var html = ddTableHtml(ddKey());
@@ -5159,15 +5185,16 @@
   }
   function prevItemLi(e, key, late) {
     var li = document.createElement("li");
-    li.className = "prev-item" + (e.added ? " added" : "");
+    li.className = "prev-item" + (e.added ? " added" : "") + (e.intraop ? " intraop" : "");
     var who = [e.nombre, e.edad ? e.edad + " a" : "", sexoLabel(e.sexo)].filter(Boolean).join(" · ");
     li.innerHTML =
       '<label class="prev-check"><input type="checkbox"' + (e.added ? " checked disabled" : (prevIsChecked(e, late) ? " checked" : "")) + '>' +
       '<span style="min-width:0;">' + (e.hora ? '<span class="hora-tag">🕘 ' + xmlEscape(e.hora) + '</span>' : '') + '<span class="dd-who">' + xmlEscape(who || "(sin iniciales)") + '</span>' +
       (late ? '<span class="pill-flag">Prevista el ' + xmlEscape(shortDate(key)) + '</span>' : '') +
       (e.from ? '<span class="pill-flag">Rescatada del ' + xmlEscape(shortDate(e.from)) + '</span>' : '') +
+      prevFlagsHtml(e) +
       (e.added ? '<span class="pill-flag">En el reparto' + (e.ref ? ' · ' + xmlEscape(e.ref) : '') + '</span>' : '') +
-      (clinicalNote(e) ? '<div class="dd-clin">' + xmlEscape(clinicalNote(e)) + '</div>' : '') +
+      (clinRest(e) ? '<div class="dd-clin">' + xmlEscape(clinRest(e)) + '</div>' : '') +
       '</span></label>' +
       (e.added
         ? '<div class="prev-added-row"><button type="button" class="btn btn-ghost btn-sm prev-undo" title="La quita del reparto y vuelve a ser una prevista sin pasar">Deshacer: quitar del reparto</button>' +
@@ -5302,8 +5329,8 @@
         '<span class="pill-flag">Prevista el ' + xmlEscape(shortDate(x.k)) + '</span>' +
         (x.k === todayPostRec && k === todayKey() ? '<span class="pill-urgent" title="Es la lista que POST está repasando hoy">Hoy en POST</span>' : '') +
         (e.from ? '<span class="pill-flag">Rescatada del ' + xmlEscape(shortDate(e.from)) + '</span>' : '') + '</div>' +
-        '<div class="pl-meta">' + xmlEscape(e.esp) + ' · ' + xmlEscape(e.tipo) + (row ? ' · ' + row.media + ' min' : '') + '</div>' +
-        (clinicalNote(e) ? '<div class="dd-clin">' + xmlEscape(clinicalNote(e)) + '</div>' : '') + '</div>';
+        '<div class="pl-meta"><span class="esp-tag">' + xmlEscape(e.esp) + '</span> <b>' + xmlEscape(e.tipo) + '</b>' + (row ? ' · ' + row.media + ' min' : '') + prevFlagsHtml(e) + '</div>' +
+        (clinRest(e) ? '<div class="dd-clin">' + xmlEscape(clinRest(e)) + '</div>' : '') + '</div>';
       var btns = document.createElement("div");
       btns.className = "dd-btns";
       var take = document.createElement("button"); take.className = "btn btn-ghost btn-sm"; take.textContent = "Pasar a mi lista";
