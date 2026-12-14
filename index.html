@@ -337,7 +337,10 @@
   .rc-block-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); font-weight: 700; padding: 8px 12px 4px; }
   .rc-items { list-style: none; margin: 0; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 6px; }
   .rc-item { display: flex; flex-direction: column; gap: 4px; background: var(--surface-2); border-radius: 8px; padding: 7px 9px; }
-  .rc-item .rc-item-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.82rem; }
+  .rc-item .rc-item-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 4px 8px; font-size: 0.82rem; }
+  .rc-item .rc-item-top .done-check { flex: 1 1 150px; }
+  .rc-item .rc-item-top .rc-right { flex: 0 1 auto; margin-left: auto; white-space: normal; text-align: right; justify-content: flex-end; flex-wrap: wrap; }
+  .rc-item .rc-item-top .num { white-space: nowrap; }
   .rc-item .rc-item-name { font-weight: 500; }
   .rc-right { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
   .atraso-badge { font-size: 0.72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; color: #fff; }
@@ -462,7 +465,7 @@
   .necro-prefs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   .np-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; background: var(--surface); }
   .np-chip.on { background: var(--good-soft); border-color: var(--good); font-weight: 600; }
-  .pill-adj { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 1px 6px; border-radius: 999px; margin-left: 4px; background: var(--surface-2, #eee); color: var(--ink-soft); border: 1px solid var(--line); }
+  .pill-adj { white-space: nowrap; display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 1px 6px; border-radius: 999px; margin-left: 4px; background: var(--surface-2, #eee); color: var(--ink-soft); border: 1px solid var(--line); }
   .adj-step { display: inline-flex; align-items: center; gap: 2px; margin-right: 6px; font-size: 0.8rem; white-space: nowrap; }
   .adj-step .btn { padding: 0 7px; min-height: 0; line-height: 1.4; }
   .adj-field { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; color: var(--ink-soft); }
@@ -2693,7 +2696,7 @@
     '.rc-item.prio-red{border-left:3px solid var(--crit);background:var(--crit-soft);}',
     '.rc-item.prio-purple{border-left:3px solid var(--hema);background:var(--hema-soft);}',
     '.pill-deca{display:inline-block;font-size:.58rem;font-weight:700;padding:1px 5px;border-radius:4px;margin-left:5px;text-transform:uppercase;background:#dcecf1;color:#2f6f86;}',
-    '.rc-item-top{display:flex;justify-content:space-between;gap:6px;font-size:.76rem;}',
+    '.rc-item-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 6px;font-size:.76rem;}',
     '.rc-item-name{font-weight:500;}',
     '.rc-right{display:inline-flex;gap:6px;align-items:center;white-space:nowrap;}',
     '.atraso-badge{font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:999px;color:#fff;}',
@@ -6306,7 +6309,8 @@
   }
   // Minutos que cuenta hoy una pieza: 0 mientras está en descalcificación; su tiempo entero el día que se talla.
   function wMin(k, it) { return isDeca(k, it.uid, it) ? 0 : it.media; }
-  function timeLabel(k, it) { return isDeca(k, it.uid, it) ? "0 min (" + fmtMin(it.media) + " al tallar)" : fmtMin(it.media); }
+  function shortMin(m) { m = Math.round(m || 0); return m < 60 ? m + " min" : Math.floor(m / 60) + "h" + (m % 60 ? " " + (m % 60) + "min" : ""); }
+  function timeLabel(k, it) { return isDeca(k, it.uid, it) ? "0 min · " + shortMin(it.media) + " al tallar" : fmtMin(it.media); }
   function dynTotals(r) {
     var m = 0, t = 0;
     Object.keys(r.people || {}).forEach(function (n) {
