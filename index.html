@@ -454,6 +454,19 @@
   .bote-row .bote-letter { width: 38px; text-align: center; font-family: "IBM Plex Mono", monospace; font-weight: 700; text-transform: uppercase; padding: 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
   .bote-row select { flex: 1; min-width: 0; padding: 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.82rem; }
   .prev-item.added { background: var(--good-soft); }
+  .necro-prefs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .np-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; background: var(--surface); }
+  .np-chip.on { background: var(--good-soft); border-color: var(--good); font-weight: 600; }
+  .pill-adj { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 1px 6px; border-radius: 999px; margin-left: 4px; background: var(--surface-2, #eee); color: var(--ink-soft); border: 1px solid var(--line); }
+  .adj-step { display: inline-flex; align-items: center; gap: 2px; margin-right: 6px; font-size: 0.8rem; white-space: nowrap; }
+  .adj-step .btn { padding: 0 7px; min-height: 0; line-height: 1.4; }
+  .adj-field { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; color: var(--ink-soft); }
+  .adj-field input { width: 48px; padding: 2px 4px; }
+  .rec-check { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); margin-right: 8px; cursor: pointer; }
+  .dd-item.rec { background: var(--good-soft); }
+  .dd-item.rec .rec-check { color: var(--good); }
+  .pill-rec { display: inline-block; font-size: 0.72rem; font-weight: 700; color: var(--good); margin-left: 6px; }
+  .prev-ref-row { display: flex; align-items: center; gap: 6px; }
   .hora-tag { display: inline-block; font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; color: var(--ink); }
   .prev-added-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .prev-added-row select { flex: 1; min-width: 150px; }
@@ -721,6 +734,10 @@
             <input type="checkbox" id="add-complex">
             <label for="add-complex" title="Más complicada de lo normal o hay que consultarla con un adjunto">Pieza compleja (+10 min)</label>
           </div>
+          <div class="checkbox-row">
+            <input type="number" id="add-adj" min="0" max="20" value="0" style="width:64px;">
+            <label for="add-adj" title="Piezas que vienen con la principal en el mismo caso: ganglios, linfas…">Piezas adjuntas (ganglios, linfas…) · +10 min cada una</label>
+          </div>
           <div class="checkbox-row" id="neoplasica-row" style="display:none;">
             <input type="checkbox" id="add-neoplasica">
             <label for="add-neoplasica">Pieza neoplásica</label>
@@ -854,6 +871,8 @@
       <div class="owner-grid" id="owner-grid"></div>
       <p class="settings-note" id="necro-rotation-note">NECRO es una rotación más, como las de arriba: quien la lleve ayuda con "el resto" hasta 4h al día, salvo que ese día tenga él mismo la autopsia (entonces 0h). Rota cada mes:</p>
       <div class="owner-grid" id="necro-rotation-field" style="max-width:220px;"></div>
+      <p class="settings-note">Especialidades de preferencia de quien rota en NECRO: sigue rotando en NECRO (mismo tope de 4h, 0h si tiene autopsia), pero las piezas de estas especialidades que van al reparto general se le asignan primero a él.</p>
+      <div class="necro-prefs" id="necro-prefs-field"></div>
   </section>
 
   <!-- PIEZAS POR INCLUIR -->
@@ -1494,6 +1513,7 @@
     selectedMonth: MONTHS[0].key,
     ownersByMonth: defaultOwnersByMonth(),
     necroRotationByMonth: defaultNecroRotationByMonth(),
+    necroPrefsByMonth: {},
     scheduleByMonth: defaultScheduleByMonth(),
     scheduleVersion: SCHEDULE_VERSION,
     selectedDay: MONTHS[0].key + "-01",
@@ -1565,6 +1585,7 @@
         if (!state.ownersByMonth[m.key]) state.ownersByMonth[m.key] = Object.assign({}, m.defaultOwners);
         if (state.necroRotationByMonth[m.key] === undefined) state.necroRotationByMonth[m.key] = m.defaultNecroRotation;
       });
+      if (!state.necroPrefsByMonth || typeof state.necroPrefsByMonth !== "object") state.necroPrefsByMonth = {};
       Object.keys(state.scheduleByMonth).forEach(function (mk) {
         state.scheduleByMonth[mk].forEach(function (d) { if (d.dia === undefined) d.dia = ""; });
       });
@@ -1744,6 +1765,27 @@
       renderResults();
     }));
     necroRotationField.appendChild(wrap);
+    renderNecroPrefs();
+  }
+  function necroPrefsFor(mk) { var v = state.necroPrefsByMonth && state.necroPrefsByMonth[mk]; return Array.isArray(v) ? v.filter(function (e) { return ESPECIALIDADES.indexOf(e) !== -1; }) : []; }
+  function renderNecroPrefs() {
+    var box = document.getElementById("necro-prefs-field");
+    if (!box) return;
+    var sel = necroPrefsFor(planMonth);
+    box.innerHTML = espSorted().filter(function (e) { return e !== "TÉCNICO" && AUTO_URGENT_SPECIALTIES.indexOf(e) === -1; }).map(function (e) {
+      return '<label class="np-chip' + (sel.indexOf(e) !== -1 ? ' on' : '') + '"><input type="checkbox" value="' + xmlEscape(e) + '"' + (sel.indexOf(e) !== -1 ? ' checked' : '') + '> ' + xmlEscape(e) + '</label>';
+    }).join("");
+    box.querySelectorAll("input").forEach(function (inp) {
+      inp.addEventListener("change", function () {
+        var cur = necroPrefsFor(planMonth).filter(function (x) { return x !== inp.value; });
+        if (inp.checked) cur.push(inp.value);
+        state.necroPrefsByMonth[planMonth] = cur.sort();
+        persist();
+        planTouchOwners(planMonth);
+        renderNecroPrefs();
+        renderResults();
+      });
+    });
   }
   renderNecroRotationField();
 
@@ -2143,10 +2185,12 @@
     var assignTo = addAssignEl.value || null;
     var row = DATA.find(function (r) { return r.esp === esp && r.tipo === tipo; });
     if (!row) return;
+    var adj = cleanAdj(document.getElementById("add-adj").value);
     state.pending.push({
-      esp: esp, tipo: tipo, media: pieceMedia(row, complex), qty: qty, complex: complex, urgent: urgent,
+      esp: esp, tipo: tipo, media: pieceMedia(row, complex, adj), qty: qty, complex: complex, urgent: urgent, adj: adj,
       neoplasica: neoplasica, dias: dias, nota: nota, assignTo: assignTo, pid: newId(), ref: qty === 1 ? ref : ""
     });
+    document.getElementById("add-adj").value = "0";
     refEl.value = "";
     state.result = null;
     document.getElementById("add-complex").checked = false;
@@ -2161,6 +2205,20 @@
     renderResults();
   });
 
+  // Cambia las piezas adjuntas de una pieza pendiente (y de la pieza ya repartida, si lo está).
+  function setPendingAdj(p, n) {
+    n = cleanAdj(n);
+    var row = DATA.find(function (r) { return r.esp === p.esp && r.tipo === p.tipo; });
+    if (!row) return;
+    p.adj = n; p.media = pieceMedia(row, p.complex, n);
+    if (state.result) Object.keys(state.result.people).forEach(function (nm) {
+      ["manana", "tarde"].forEach(function (sl) {
+        state.result.people[nm][sl].forEach(function (it) { if (String(it.uid || "").split("-")[0] === p.pid) { it.adj = n; it.media = p.media; if (it.w) it.w = p.media; } });
+      });
+    });
+    repartoTouched();
+    renderPending(); renderResults();
+  }
   function renderPending() {
     var list = document.getElementById("pending-list");
     var emptyHint = document.getElementById("pending-empty");
@@ -2175,6 +2233,7 @@
         '<div><div class="pl-name">' + ((p.qty || 1) === 1 ? '<input class="ref-input" data-pi="' + i + '" placeholder="nº biopsia" maxlength="20" value="' + xmlEscape(p.ref || "") + '" title="Nº de biopsia"> ' : '') + p.tipo +
         (p.urgent ? '<span class="pill-urgent">Urgente</span>' : '') +
         (p.complex ? '<span class="pill-complex">Compleja</span>' : '') +
+        (cleanAdj(p.adj) ? '<span class="pill-adj">' + adjLabel(p.adj) + '</span>' : '') +
         (p.neoplasica ? '<span class="pill-neoplasica">Neoplásica</span>' : '') +
         (p.assignTo ? '<span class="pill-urgent" style="background:var(--hema-soft);color:var(--hema-strong);">→ ' + p.assignTo + '</span>' : '') +
         (p.carriedFrom ? '<span class="pill-flag">Pendiente del ' + xmlEscape(shortDate(p.carriedFrom)) + '</span>' : '') +
@@ -2200,6 +2259,15 @@
         });
         li.appendChild(sp);
       }
+      var adjB = document.createElement("span");
+      adjB.className = "adj-step";
+      adjB.innerHTML = '<button type="button" class="btn btn-ghost btn-sm" data-d="-1" title="Quitar una pieza adjunta">−</button>' +
+        '<span title="Piezas adjuntas (ganglios, linfas…): +10 min cada una">📎 ' + cleanAdj(p.adj) + '</span>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-d="1" title="Añadir una pieza adjunta (ganglio, linfa…): +10 min">+</button>';
+      adjB.querySelectorAll("button").forEach(function (bt) {
+        bt.addEventListener("click", function () { setPendingAdj(p, cleanAdj(p.adj) + parseInt(bt.dataset.d, 10)); });
+      });
+      li.appendChild(adjB);
       var rm = document.createElement("button");
       rm.className = "btn-danger-text";
       rm.textContent = "Quitar";
@@ -2626,7 +2694,7 @@
       var tags = ownerTagsFor(owners, name, dayNumFromDateKey(r.dateKey));
       if (name === r.post) tags.push("POST");
       if (name === r.tarde2) tags.push("Tarde 2");
-      if (name === necroRotation) tags.push("Rotación NECRO");
+      if (name === necroRotation) tags.push("Rotación NECRO" + (necroPrefsFor(r.monthKey).length ? " (pref.: " + necroPrefsFor(r.monthKey).join(", ") + ")" : ""));
 
       html += '<div class="resident-col"><div class="resident-col-head">' +
         '<div class="rc-name">' + xmlEscape(name) + " " + tags.map(function (t) { return '<span class="rc-role-tag">' + xmlEscape(t) + '</span>'; }).join(" ") + '</div>' +
@@ -2763,7 +2831,7 @@
       var tags = ownerTagsFor(owners, name, dayNumFromDateKey(result.dateKey));
       if (name === result.post) tags.push("POST");
       if (name === result.tarde2) tags.push("Tarde 2");
-      if (name === necroRotation) tags.push("Rotación NECRO");
+      if (name === necroRotation) tags.push("Rotación NECRO" + (necroPrefsFor(result.monthKey).length ? " (pref.: " + necroPrefsFor(result.monthKey).join(", ") + ")" : ""));
       return tags;
     }
 
@@ -3109,7 +3177,7 @@
       if (!p.pid) p.pid = newId();
       return {
         uid: p.pid + "-" + (i || 0), carriedFrom: p.carriedFrom || "", decaSince: p.decaSince || "", decaConf: p.decaConf || "", hist: p.hist || [], cli: p.cli || null, ref: (p.qty || 1) === 1 ? p.ref || "" : "", oid: p.oid || (p.pid + "-" + (i || 0)),
-        esp: p.esp, tipo: p.tipo, media: p.media, complex: p.complex, urgent: p.urgent,
+        esp: p.esp, tipo: p.tipo, media: p.media, complex: p.complex, urgent: p.urgent, adj: cleanAdj(p.adj),
         dias: p.dias || 0, neoplasica: !!p.neoplasica, nota: p.nota || ""
       };
     }
@@ -3294,6 +3362,19 @@
       if (!target) return;
       place(it, target, forcesManana(it));
     });
+    // Especialidades de preferencia de la rotación NECRO: esas piezas del reparto general van primero
+    // a quien rota en NECRO, mientras quepan en su tope (4h; 0h si ese día tiene autopsia o está de día).
+    var necroPrefs = necroPrefsFor(monthKey);
+    var necroH = helpers.find(function (h) { return h.name === necroRotationResident && h.roles.indexOf("necro-rotation") !== -1; });
+    if (necroH && necroPrefs.length && necroH.cap > 0) {
+      normalResto = normalResto.filter(function (it) {
+        if (necroPrefs.indexOf(it.esp) === -1) return true;
+        if (currentLoad(necroH.name) + it.w > necroH.cap) return true;
+        place(it, necroH, false);
+        it.prefNecro = true;
+        return false;
+      });
+    }
     normalResto.forEach(function (it) {
       var target = pickBest(it, poolFor(it));
       if (!target) return;
@@ -3477,7 +3558,7 @@
       var tags = ownerTagsFor(owners, name, dayNumFromDateKey(r.dateKey));
       if (name === r.post) tags.push("POST");
       if (name === r.tarde2) tags.push("Tarde 2");
-      if (name === necroRotation) tags.push("Rotación NECRO");
+      if (name === necroRotation) tags.push("Rotación NECRO" + (necroPrefsFor(r.monthKey).length ? " (pref.: " + necroPrefsFor(r.monthKey).join(", ") + ")" : ""));
 
       var umbralSort = DEFAULT_RETRASO_UMBRAL;
       // Lista de trabajo ordenada: urgentes retrasadas, urgentes, y luego de más antigua a más nueva.
@@ -3515,7 +3596,7 @@
             '<option value="manana"' + (slotKey === "manana" ? " selected" : "") + '>Mañana</option>' +
             '<option value="tarde"' + (slotKey === "tarde" ? " selected" : "") + '>Tarde</option>';
           li.innerHTML =
-            '<div class="rc-item-top"><label class="done-check"><input type="checkbox" class="done-input" data-uid="' + xmlEscape(it.uid || "") + '"' + (isDone ? " checked" : "") + ' title="Marcar como incluida"><span class="rc-item-name">' + it.tipo + '</span></label>' +
+            '<div class="rc-item-top"><label class="done-check"><input type="checkbox" class="done-input" data-uid="' + xmlEscape(it.uid || "") + '"' + (isDone ? " checked" : "") + ' title="Marcar como incluida"><span class="rc-item-name">' + it.tipo + (cleanAdj(it.adj) ? ' <span class="pill-adj">' + adjLabel(it.adj) + '</span>' : '') + '</span></label>' +
             '<span class="rc-right">' + atrasoBadge(it) + '<span class="num">' + timeLabel(r.dateKey, it) + '</span></span></div>' +
             '<div><input class="ref-input card-ref" data-name="' + xmlEscape(name) + '" data-slot="' + slotKey + '" data-idx="' + ii + '" placeholder="nº biopsia" maxlength="20" value="' + xmlEscape(it.ref || "") + '" title="Nº de biopsia"></div>' +
             '<div>' + (it.urgent ? '<span class="pill-urgent" style="margin-left:0;">Urgente</span>' : '') +
@@ -4412,6 +4493,7 @@
         if (m.partial && existed && state.scheduleByMonth[m.key]) {
           var cur = state.scheduleByMonth[m.key];
           m.present.forEach(function (d) { cur[d - 1] = cloneJson(m.schedule[d - 1]); });
+          m.mergedInto = true;
           summary.push("<b>" + MONTH_NAMES[m.month] + " " + m.year + "</b>: actualizados los días " + m.present[0] + "–" + m.present[m.present.length - 1] + " (el resto del mes no se toca)");
           return;
         }
@@ -4424,7 +4506,12 @@
           ? "<b>" + MONTH_NAMES[m.month] + " " + m.year + "</b>: añadidos los días " + m.present[0] + "–" + m.present[m.present.length - 1] + " (el resto, cuando importes el planning de " + MONTH_NAMES[m.month].toLowerCase() + ")"
           : "<b>" + MONTH_NAMES[m.month] + " " + m.year + "</b> " + (existed ? "sustituido" : "añadido") + ": " + working + " días laborables" + rotNote);
       });
-      months.forEach(function (m) { delete state.planMod[m.key]; planTouchMonth(m.key); });
+      months.forEach(function (m) {
+        // Un mes parcial (la primera semana de enero en el planning de diciembre) solo marca como
+        // cambiados sus días: así no pisa en la carpeta el planning completo de ese mes si ya estaba.
+        if (m.partial && m.mergedInto) { m.present.forEach(function (d) { planTouchDay(m.key, d); }); return; }
+        delete state.planMod[m.key]; planTouchMonth(m.key);
+      });
       // El mes importado se ve en Planning; el día de POST sigue siendo el de hoy (si está en el planning),
       // aunque se haya importado el mes siguiente.
       planMonth = (months.filter(function (m) { return !m.partial; })[0] || months[0]).key;
@@ -4763,17 +4850,27 @@
     var list = byHora(ddList(k));
     list.forEach(function (e) {
       var li = document.createElement("li");
-      li.className = "dd-item";
+      li.className = "dd-item" + (e.rec ? " rec" : "");
       var row = DATA.find(function (r) { return r.esp === e.esp && r.tipo === e.tipo; });
       var who = [e.nombre, e.edad ? e.edad + " a" : "", sexoLabel(e.sexo)].filter(Boolean).join(" · ");
       li.innerHTML =
-        '<div class="dd-main"><div>' + (e.hora ? '<span class="hora-tag">🕘 ' + xmlEscape(e.hora) + '</span>' : '') + '<span class="dd-who">' + xmlEscape(who || "(sin iniciales)") + '</span>' +
+        '<div class="dd-main"><div><label class="rec-check" title="Márcala cuando la pieza llegue a la sala, para que quien recibe por la tarde sepa cuáles han llegado">' +
+        '<input type="checkbox" class="rec-input"' + (e.rec ? ' checked' : '') + '> ' + (e.rec ? 'Recibida' + (e.recAt ? ' ' + xmlEscape(e.recAt) : '') + (e.recBy ? ' · ' + xmlEscape(e.recBy) : '') : 'Recibida') + '</label>' +
+        (e.hora ? '<span class="hora-tag">🕘 ' + xmlEscape(e.hora) + '</span>' : '') + '<span class="dd-who">' + xmlEscape(who || "(sin iniciales)") + '</span>' +
         (e.added ? '<span class="pill-flag">En el reparto</span>' : '') +
         (e.from ? '<span class="pill-flag">Rescatada del ' + xmlEscape(shortDate(e.from)) + '</span>' : '') +
         (e.resc ? '<span class="pill-sinclasificar">Pasada al ' + xmlEscape(shortDate(e.resc)) + '</span>' : '') +
         (e.excl ? '<span class="pill-sinclasificar">' + xmlEscape(EXCL_REASONS[e.excl] || "No pasa al reparto") + '</span>' : (e.desc ? '<span class="pill-sinclasificar">No llegará</span>' : '')) + '</div>' +
         '<div class="pl-meta">' + xmlEscape(e.esp) + ' · ' + xmlEscape(e.tipo) + (row ? ' · ' + row.media + ' min' : '') + '</div>' +
         (clinicalNote(e) ? '<div class="dd-clin">' + xmlEscape(clinicalNote(e)) + '</div>' : '') + '</div>';
+      li.querySelector("input.rec-input").addEventListener("change", function (ev) {
+        var cur = ddFind(k, e.id) || e;
+        cur.rec = ev.target.checked;
+        if (cur.rec) { var now = new Date(); cur.recAt = pad2(now.getHours()) + ":" + pad2(now.getMinutes()); cur.recBy = state.me || ""; }
+        else { cur.recAt = ""; cur.recBy = ""; }
+        bumpMod(cur);
+        persist(); renderDeDia(); renderPrevistas(); fsSchedule(k);
+      });
       var btns = document.createElement("div");
       btns.className = "dd-btns";
       var ed = document.createElement("button"); ed.className = "btn-danger-text"; ed.textContent = "Editar";
@@ -4793,6 +4890,8 @@
       ul.appendChild(li);
     });
     document.getElementById("dd-empty").style.display = list.length ? "none" : "block";
+    var activas = list.filter(function (e) { return !e.excl && !e.desc; });
+    if (activas.length) document.getElementById("dd-list-sub").textContent += " Recibidas: " + activas.filter(function (e) { return e.rec; }).length + " de " + activas.length + ".";
     renderDdLate();
   }
   renderDeDia();
@@ -4806,7 +4905,7 @@
     var rows = list.map(function (e, i) {
       var row = DATA.find(function (r) { return r.esp === e.esp && r.tipo === e.tipo; });
       var clin = [e.neo ? "Neoadyuvancia" : "", e.intraop ? "Posible intraop." : "", e.loc ? "Localización: " + e.loc : "", e.clin || ""].filter(Boolean).join(" · ");
-      return '<tr>' + cell(String(i + 1)) + cell(e.hora) + '<td><b>' + xmlEscape(e.nombre || "") + '</b></td>' + cell(e.edad ? e.edad + " a" : "") + cell(sexoLabel(e.sexo)) +
+      return '<tr>' + cell(String(i + 1)) + cell(e.rec ? "✓" + (e.recAt ? " " + e.recAt : "") : "") + cell(e.hora) + '<td><b>' + xmlEscape(e.nombre || "") + '</b></td>' + cell(e.edad ? e.edad + " a" : "") + cell(sexoLabel(e.sexo)) +
         cell(e.esp) + cell(e.tipo + (row ? " (" + row.media + " min)" : "")) + cell(clin) + '</tr>';
     }).join("");
     var total = list.reduce(function (a, e) { var r = DATA.find(function (x) { return x.esp === e.esp && x.tipo === e.tipo; }); return a + (r ? r.media : 0); }, 0);
@@ -4817,8 +4916,8 @@
       '</style></head><body><div class="no-print"><button onclick="window.print()">Imprimir</button></div>' +
       '<h1>Piezas previstas · ' + xmlEscape(longDate(k)) + '</h1>' +
       '<p>De día: ' + xmlEscape((entry && entry.dia) || "—") + ' · Se incluyen el ' + xmlEscape(longDate(nextWorkingKey(k))) + ' · ' + list.length + ' pieza(s) · ' + xmlEscape(fmtMin(total)) + '. Documento interno: lleva las iniciales de los pacientes.</p>' +
-      '<table><thead><tr><th>#</th><th>Hora</th><th>Iniciales</th><th>Edad</th><th>Sexo</th><th>Especialidad</th><th>Cirugía / pieza</th><th>Información clínica / SAP</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="8">No hay piezas previstas.</td></tr>') + '</tbody></table></body></html>';
+      '<table><thead><tr><th>#</th><th>Recibida</th><th>Hora</th><th>Iniciales</th><th>Edad</th><th>Sexo</th><th>Especialidad</th><th>Cirugía / pieza</th><th>Información clínica / SAP</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="9">No hay piezas previstas.</td></tr>') + '</tbody></table></body></html>';
   }
   document.getElementById("dd-view-btn").addEventListener("click", function () {
     var html = ddTableHtml(ddKey());
@@ -4936,19 +5035,41 @@
       '<span style="min-width:0;">' + (e.hora ? '<span class="hora-tag">🕘 ' + xmlEscape(e.hora) + '</span>' : '') + '<span class="dd-who">' + xmlEscape(who || "(sin iniciales)") + '</span>' +
       (late ? '<span class="pill-flag">Prevista el ' + xmlEscape(shortDate(key)) + '</span>' : '') +
       (e.from ? '<span class="pill-flag">Rescatada del ' + xmlEscape(shortDate(e.from)) + '</span>' : '') +
-      (e.added ? '<span class="pill-flag">En el reparto</span>' : '') +
+      (e.added ? '<span class="pill-flag">En el reparto' + (e.ref ? ' · ' + xmlEscape(e.ref) : '') + '</span>' : '') +
       (clinicalNote(e) ? '<div class="dd-clin">' + xmlEscape(clinicalNote(e)) + '</div>' : '') +
       '</span></label>' +
       (e.added
         ? '<div class="prev-added-row"><button type="button" class="btn btn-ghost btn-sm prev-undo" title="La quita del reparto y vuelve a ser una prevista sin pasar">Deshacer: quitar del reparto</button>' +
           '<select class="excl-select" title="Si al final no va al reparto (técnico, cancelada…), la quita del reparto y la aparta con ese motivo">' +
           '<option value="">¿No era para el reparto?</option>' + Object.keys(EXCL_REASONS).map(function (k) { return '<option value="' + k + '">Quitar: ' + EXCL_REASONS[k] + '</option>'; }).join("") + '</select></div>'
-        : '<select class="tipo-select" title="Cirugía / tipo de pieza (cámbialo si fue otra)">' + tipoOptionsHtml(e.esp, e.tipo) + '</select>' +
+        : '<div class="prev-ref-row"><input class="ref-input prev-ref" placeholder="nº biopsia" maxlength="20" value="' + xmlEscape(e.ref || "") + '" title="Nº de biopsia (opcional): p. ej. 13 → B' + xmlEscape(String(todayKey()).slice(2, 4)) + '-000013; pasa con la pieza al reparto">' +
+          '<label class="adj-field" title="Piezas adjuntas del caso (ganglios, linfas…): +10 min cada una">Adjuntas <input type="number" class="prev-adj" min="0" max="20" value="' + cleanAdj(e.adj) + '"></label>' +
+          (e.rec ? '<span class="pill-rec">✓ Recibida</span>' : '') + '</div>' +
+          '<select class="tipo-select" title="Cirugía / tipo de pieza (cámbialo si fue otra)">' + tipoOptionsHtml(e.esp, e.tipo) + '</select>' +
           '<select class="excl-select" title="Si esta prevista no pasa al reparto, por qué (no se borra: se puede recuperar en «Piezas por incluir»)">' +
           '<option value="">Pasa al reparto si llega</option>' + Object.keys(EXCL_REASONS).map(function (k) { return '<option value="' + k + '">No pasa: ' + EXCL_REASONS[k] + '</option>'; }).join("") + '</select>');
     li.style.flexDirection = "column";
     li.style.alignItems = "stretch";
     li.querySelector("input").addEventListener("change", function (ev) { prevChecked[e.id] = ev.target.checked; renderPrevAddBtn(); syncPrevAll(); });
+    var refIn = li.querySelector("input.prev-ref");
+    if (refIn) {
+      refIn.addEventListener("click", function (ev) { ev.stopPropagation(); });
+      refIn.addEventListener("change", function () {
+        var v = normRef(refIn.value, todayKey());
+        if (v === null) { refIn.classList.add("ref-bad"); refIn.title = "Formato: B26-000013, 26-13 o solo 13 (y letras de bote: 13 A)"; return; }
+        refIn.classList.remove("ref-bad");
+        refIn.value = v;
+        var cur = ddFind(key, e.id) || e;
+        cur.ref = v; bumpMod(cur);
+        persist(); fsSchedule(key);
+      });
+    }
+    var adjIn = li.querySelector("input.prev-adj");
+    if (adjIn) adjIn.addEventListener("change", function () {
+      var cur = ddFind(key, e.id) || e;
+      cur.adj = cleanAdj(adjIn.value); adjIn.value = cur.adj; bumpMod(cur);
+      persist(); fsSchedule(key);
+    });
     var undo = li.querySelector(".prev-undo");
     if (undo) undo.addEventListener("click", function () { unaddPrevista(key, e.id, ""); });
     var exSel = li.querySelector("select.excl-select");
@@ -5012,9 +5133,9 @@
       var row = DATA.find(function (r) { return r.esp === e.esp && r.tipo === e.tipo; });
       if (!row) return;
       state.pending.push({
-        esp: row.esp, tipo: row.tipo, media: row.media, qty: 1, complex: false,
+        esp: row.esp, tipo: row.tipo, media: pieceMedia(row, false, e.adj), qty: 1, complex: false, adj: cleanAdj(e.adj),
         urgent: AUTO_URGENT_SPECIALTIES.indexOf(row.esp) !== -1, neoplasica: false, dias: 0,
-        nota: "", assignTo: null, fromDeDia: e.id, pid: newId(),
+        nota: "", assignTo: null, fromDeDia: e.id, pid: newId(), ref: e.ref || "",
         lateFrom: x.k !== recKey ? x.k : "",
         // Ficha clínica para POST: sin iniciales (las iniciales solo están en DÍA, para reconocer la pieza).
         cli: { edad: e.edad || "", sexo: e.sexo || "", neo: !!e.neo, intraop: !!e.intraop, loc: e.loc || "", clin: e.clin || "", dd: e.from || x.k }
@@ -5091,6 +5212,7 @@
     return {
       id: String(e.id), nombre: noAngles(e.nombre), edad: String(e.edad || ""), sexo: e.sexo === "M" || e.sexo === "F" ? e.sexo : "",
       esp: String(e.esp || ""), tipo: String(e.tipo || ""), neo: !!e.neo, intraop: !!e.intraop, hora: cleanHora(e.hora),
+      ref: REF_RE.test(e.ref || "") ? e.ref : "", adj: cleanAdj(e.adj), rec: !!e.rec, recBy: e.rec ? allowedName(e.recBy) : "", recAt: e.rec ? String(e.recAt || "").slice(0, 5) : "",
       loc: noAngles(e.loc), clin: noAngles(e.clin), added: !!e.added, mod: +e.mod || 0,
       from: /^\d{4}-\d{2}-\d{2}$/.test(e.from || "") ? e.from : "",
       resc: /^\d{4}-\d{2}-\d{2}$/.test(e.resc || "") ? e.resc : "",
@@ -5757,17 +5879,22 @@
   var VIA_OK = ["rotación", "post", "tarde", "manual"];
   // Una pieza compleja (más complicada de lo normal o que hay que consultar con un adjunto) suma 10 min.
   var COMPLEX_EXTRA_MIN = 10;
-  function pieceMedia(row, complex) { return row.media + (complex ? COMPLEX_EXTRA_MIN : 0); }
+  // Piezas adjuntas al caso (ganglios, linfas…) que vienen con la principal: ~10 min cada una.
+  var ADJ_MIN = 10;
+  function cleanAdj(v) { return Math.min(20, Math.max(0, parseInt(v, 10) || 0)); }
+  function pieceMedia(row, complex, adj) { return row.media + (complex ? COMPLEX_EXTRA_MIN : 0) + cleanAdj(adj) * ADJ_MIN; }
+  function adjLabel(n) { n = cleanAdj(n); return n ? "+ " + n + (n === 1 ? " adjunta" : " adjuntas") : ""; }
   function sexoLabel(v) { return v === "F" ? "Mujer" : v === "M" ? "Hombre" : ""; }
   function cleanItem(it) {
     if (!it) return null;
     var row = DATA.find(function (r) { return r.esp === it.esp && r.tipo === it.tipo; });
     if (!row) return null;
-    var o = { esp: row.esp, tipo: row.tipo, media: pieceMedia(row, it.complex), complex: !!it.complex, urgent: !!it.urgent,
+    var o = { esp: row.esp, tipo: row.tipo, media: pieceMedia(row, it.complex, it.adj), complex: !!it.complex, urgent: !!it.urgent,
       dias: Math.max(0, parseInt(it.dias, 10) || 0), neoplasica: !!it.neoplasica, nota: noAngles(it.nota || "") };
     if (it.note) o.note = noAngles(it.note);
     if (VIA_OK.indexOf(it.via) !== -1) o.via = it.via;
     if (it.rotPrio) o.rotPrio = true;
+    if (cleanAdj(it.adj)) o.adj = cleanAdj(it.adj);
     if (typeof it.uid === "string" && /^[a-z0-9-]{1,40}$/.test(it.uid)) o.uid = it.uid;
     if (/^\d{4}-\d{2}-\d{2}$/.test(it.carriedFrom || "")) o.carriedFrom = it.carriedFrom;
     if (/^\d{4}-\d{2}-\d{2}$/.test(it.decaSince || "")) o.decaSince = it.decaSince;
@@ -5971,9 +6098,55 @@
     if (!uid) return;
     var old = extraOf(k).marks[uid];
     extraOf(k).marks[uid] = { d: !!val, t: Math.max(Date.now(), (old && old.t + 1) || 0), by: state.me || "" };
+    if (val) propagateDone(k, uid);
     persist();
     renderResults();
+    renderPending();
+    if (typeof renderPendientesTab === "function") renderPendientesTab();
     fsScheduleReparto(k);
+  }
+  // Si una pieza se marca como incluida en un día anterior (se olvidó marcarla y ya pasó al día
+  // siguiente), sus copias de los días posteriores dejan de estar pendientes: se marcan como incluidas
+  // allí (en el reparto o en lo que sigue con su residente) o se quitan de las piezas por repartir.
+  function propagateDone(k, uid) {
+    var src = null;
+    var d0 = dayData(k), ex0 = state.repartoExtra[k] || {};
+    if (d0.result) Object.keys(d0.result.people).forEach(function (n) {
+      var p = d0.result.people[n];
+      p.manana.concat(p.tarde).forEach(function (it) { if (it.uid === uid) src = it; });
+    });
+    Object.keys(ex0.arrastre || {}).forEach(function (n) { ex0.arrastre[n].forEach(function (it) { if (it.uid === uid) src = it; }); });
+    var oid = src ? itemOid(src) : "";
+    if (!oid) return;
+    var days = {};
+    Object.keys(state.repartoByDay).concat(Object.keys(state.repartoExtra)).concat([state.repartoActiveDay]).forEach(function (j) { if (j && j > k) days[j] = true; });
+    Object.keys(days).sort().forEach(function (j) {
+      var dj = dayData(j), exj = state.repartoExtra[j], touched = false, marked = false, inResult = {};
+      var markHere = function (it) {
+        if (itemOid(it) !== oid || !it.uid) return;
+        var e = extraOf(j), o = e.marks[it.uid];
+        if (o && o.d) return;
+        e.marks[it.uid] = { d: true, t: Math.max(Date.now(), (o && o.t + 1) || 0), by: state.me || "" };
+        marked = true;
+      };
+      if (dj.result) Object.keys(dj.result.people).forEach(function (n) {
+        var p = dj.result.people[n];
+        p.manana.concat(p.tarde).forEach(function (it) { if (it.uid) inResult[it.uid.split("-")[0]] = true; markHere(it); });
+      });
+      if (exj && exj.arrastre) Object.keys(exj.arrastre).forEach(function (n) { exj.arrastre[n].forEach(markHere); });
+      var keepP = (dj.pending || []).filter(function (p) {
+        var drop = (p.qty || 1) === 1 && pendingOid(p) === oid && !(p.pid && inResult[p.pid]);
+        if (drop) touched = true;
+        return !drop;
+      });
+      if (touched) {
+        if (j === state.repartoActiveDay) state.pending = keepP;
+        else if (state.repartoByDay[j]) state.repartoByDay[j].pending = keepP;
+        var prevMod = (state.repartoMeta[j] && +state.repartoMeta[j].modAt) || 0;
+        state.repartoMeta[j] = { modAt: Math.max(Date.now(), prevMod + 1), modBy: state.me || "" };
+      }
+      if (touched || marked) fsScheduleReparto(j);
+    });
   }
   var UID_RE = /^[a-z0-9-]{1,40}$/;
   function mergeMarks(a, b) {
@@ -6084,7 +6257,7 @@
       var c = cleanItem(x.it);
       if (!c) return;
       state.pending.push({
-        esp: c.esp, tipo: c.tipo, media: c.media, qty: 1, complex: c.complex, urgent: c.urgent, neoplasica: c.neoplasica,
+        esp: c.esp, tipo: c.tipo, media: c.media, qty: 1, complex: c.complex, urgent: c.urgent, neoplasica: c.neoplasica, adj: c.adj || 0,
         dias: c.dias + step, nota: c.nota, assignTo: null, pid: newId(), carriedFrom: pk, decaSince: decaFrom(x.it) || "", decaConf: decaFrom(x.it) ? decaConfFrom(x.it) : "",
         hist: (c.hist || []).concat([{ d: pk, w: x.owner || "sin repartir" }]),
         cli: c.cli || null, oid: c.oid || itemOid(x.it)
@@ -6161,7 +6334,7 @@
         var isDone = isMarked(state.selectedDay, it.uid), inDeca = isDeca(state.selectedDay, it.uid, it);
         html += '<li class="rc-item' + delayRowClass(it, umbral) + (isDone ? " rc-done" : "") + (inDeca && !isDone ? " rc-deca" : "") + '">' +
           '<div class="rc-item-top"><label class="done-check"><input type="checkbox" class="arr-done" data-uid="' + xmlEscape(it.uid) + '"' + (isDone ? " checked" : "") + '>' +
-          '<span class="rc-item-name">' + (it.ref ? '<span class="ref-tag">' + xmlEscape(it.ref) + '</span> ' : '') + xmlEscape(it.tipo) + '</span></label><span class="rc-right">' + atrasoBadge(it) + '<span class="num">' + fmtMin(it.media) + '</span></span></div>' +
+          '<span class="rc-item-name">' + (it.ref ? '<span class="ref-tag">' + xmlEscape(it.ref) + '</span> ' : '') + xmlEscape(it.tipo) + (cleanAdj(it.adj) ? ' <span class="pill-adj">' + adjLabel(it.adj) + '</span>' : '') + '</span></label><span class="rc-right">' + atrasoBadge(it) + '<span class="num">' + fmtMin(it.media) + '</span></span></div>' +
           '<div><span class="pill-flag" style="margin-left:0;">Del ' + xmlEscape(shortDate(it.carriedFrom)) + '</span>' +
           (it.neoplasica ? '<span class="pill-neoplasica">Neoplásica</span>' : '') +
           (inDeca ? '<span class="pill-deca">Descalcificación desde ' + xmlEscape(shortDate(decaSinceOf(state.selectedDay, it.uid, it))) + '</span>' : '') +
@@ -6485,7 +6658,7 @@
     Object.keys(state.ownersByMonth[mk] || {}).sort().forEach(function (esp) { owners[esp] = state.ownersByMonth[mk][esp]; });
     return {
       key: mk, label: m.label, year: m.year, month: m.month,
-      owners: owners, necroRotation: state.necroRotationByMonth[mk] || "",
+      owners: owners, necroRotation: state.necroRotationByMonth[mk] || "", necroPrefs: necroPrefsFor(mk),
       ownersMod: pm.owners ? { t: +pm.owners.t || 0, by: pm.owners.by || "" } : { t: 0, by: "" },
       schedule: (state.scheduleByMonth[mk] || []).map(function (d) {
         var e = cleanDayEntry(d, m.year, m.month), md = pm.days[d.day];
@@ -6507,6 +6680,7 @@
     return {
       key: rec.key, label: MONTH_NAMES[month0] + " " + year, year: year, month: month0,
       owners: owners, necroRotation: allowedName(rec.necroRotation || ""),
+      necroPrefs: Array.isArray(rec.necroPrefs) ? rec.necroPrefs.filter(function (e) { return ESPECIALIDADES.indexOf(e) !== -1; }).sort() : [],
       ownersMod: { t: +om.t || 0, by: allowedName(om.by) },
       schedule: rec.schedule.filter(function (d) { return d && typeof d.day === "number" && d.day >= 1 && d.day <= 31; }).map(function (d) {
         var e = cleanDayEntry(d, year, month0);
@@ -6531,6 +6705,7 @@
           state.scheduleByMonth[rr.key] = cloneJson(entry.defaultSchedule);
           state.ownersByMonth[rr.key] = Object.assign({}, rr.owners);
           state.necroRotationByMonth[rr.key] = rr.necroRotation;
+          state.necroPrefsByMonth[rr.key] = rr.necroPrefs;
           rr.schedule.forEach(function (e) { if (e.m) pm.days[e.day] = { t: e.m, by: e.mby }; });
           if (rr.ownersMod.t) pm.owners = { t: rr.ownersMod.t, by: rr.ownersMod.by };
           changed = true; newMonth = true;
@@ -6553,6 +6728,7 @@
         if (rr.ownersMod.t > lo) {
           state.ownersByMonth[rr.key] = Object.assign({}, rr.owners);
           state.necroRotationByMonth[rr.key] = rr.necroRotation;
+          state.necroPrefsByMonth[rr.key] = rr.necroPrefs;
           pm.owners = { t: rr.ownersMod.t, by: rr.ownersMod.by };
           changed = true;
         }
