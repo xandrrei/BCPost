@@ -405,6 +405,11 @@
   .me-bar button { font: inherit; font-size: 0.78rem; background: none; border: none; color: var(--hema); cursor: pointer; text-decoration: underline; padding: 0; }
   .me-modal { position: fixed; inset: 0; background: rgba(36,30,46,0.45); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
   .me-modal[hidden] { display: none; }
+  .case-box { max-width: 560px; width: 100%; max-height: 86vh; overflow: auto; }
+  .case-item { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; text-align: left; }
+  .case-item h4 { margin: 0 0 6px; font-size: 0.9rem; }
+  .case-item label { display: flex; gap: 8px; align-items: baseline; font-size: 0.86rem; padding: 3px 0; cursor: pointer; }
+  .case-item label.case-all { color: var(--ink-soft); border-top: 1px dashed var(--line); margin-top: 4px; padding-top: 6px; }
   .me-box { background: var(--surface); border-radius: 14px; padding: 22px 24px; width: 100%; max-width: 380px; box-shadow: var(--shadow); }
   .me-box h3 { font-size: 1.3rem; margin-bottom: 6px; }
   .me-box p { font-size: 0.84rem; color: var(--ink-soft); margin: 0 0 14px; }
@@ -519,6 +524,16 @@
       <select id="me-select" aria-label="Tu nombre"></select>
       <button class="btn btn-primary btn-block" id="me-ok">Entrar</button>
       <button class="btn btn-ghost btn-block" id="me-guest">Solo mirar</button>
+    </div>
+  </div>
+
+  <div class="me-modal" id="case-modal" hidden>
+    <div class="me-box case-box" role="dialog" aria-modal="true" aria-labelledby="case-title">
+      <h3 id="case-title">¿Qué pieza incluye quien rota?</h3>
+      <p>Estos casos tienen varias piezas y hay alguien de primera rotación en su especialidad. Elige la que incluye esa persona: las demás se reparten con POST y Tarde 2.</p>
+      <div id="case-list"></div>
+      <button class="btn btn-primary btn-block" id="case-ok">Calcular reparto</button>
+      <button class="btn btn-ghost btn-block" id="case-cancel">Cancelar</button>
     </div>
   </div>
 
@@ -2230,10 +2245,10 @@
       var li = document.createElement("li");
       li.className = delayRowClass(p, umbral).trim();
       li.innerHTML =
-        '<div><div class="pl-name">' + ((p.qty || 1) === 1 ? '<input class="ref-input" data-pi="' + i + '" placeholder="nº biopsia" maxlength="20" value="' + xmlEscape(p.ref || "") + '" title="Nº de biopsia"> ' : '') + p.tipo +
+        '<div><div class="pl-name">' + ((p.qty || 1) === 1 ? '<input class="ref-input" data-pi="' + i + '" placeholder="nº biopsia" maxlength="20" value="' + xmlEscape(p.ref || "") + '" title="Nº de biopsia"> ' : '') + xmlEscape(itemName(p)) +
         (p.urgent ? '<span class="pill-urgent">Urgente</span>' : '') +
         (p.complex ? '<span class="pill-complex">Compleja</span>' : '') +
-        (cleanAdj(p.adj) ? '<span class="pill-adj">' + adjLabel(p.adj) + '</span>' : '') +
+        (cleanAdj(p.adj) && !p.adjOnly ? '<span class="pill-adj">' + adjLabel(p.adj) + '</span>' : '') +
         (p.neoplasica ? '<span class="pill-neoplasica">Neoplásica</span>' : '') +
         (p.assignTo ? '<span class="pill-urgent" style="background:var(--hema-soft);color:var(--hema-strong);">→ ' + p.assignTo + '</span>' : '') +
         (p.carriedFrom ? '<span class="pill-flag">Pendiente del ' + xmlEscape(shortDate(p.carriedFrom)) + '</span>' : '') +
@@ -2706,7 +2721,7 @@
         html += '<div class="rc-block-label">' + xmlEscape(label) + ' · ' + fmtMin(items.reduce(function (a, x) { return a + wMin(r.dateKey, x); }, 0)) + '</div><ul class="rc-items">';
         items.forEach(function (it) {
           html += '<li class="rc-item' + delayRowClass(it, umbral) + '">' +
-            '<div class="rc-item-top"><span class="rc-item-name">' + xmlEscape(it.tipo) +
+            '<div class="rc-item-top"><span class="rc-item-name">' + xmlEscape(itemName(it)) +
             (it.urgent ? '<span class="pill-urgent">Urgente</span>' : '') +
             (it.neoplasica ? '<span class="pill-neoplasica">Neoplásica</span>' : '') +
             (isDeca(r.dateKey, it.uid, it) ? '<span class="pill-deca">Descalcificación</span>' : '') +
@@ -3132,9 +3147,90 @@
       document.getElementById("ds-post").focus();
       return;
     }
+    var cases = findSplitCases();
+    if (cases.length) { openCaseModal(cases); return; }
+    doCalcular();
+  });
+  function doCalcular() {
     state.result = computeReparto();
     repartoTouched();
+    renderPending();
     renderResults();
+  }
+  // Quién rota por primera vez en una especialidad el día seleccionado (el que se queda sus piezas).
+  function firstRotatorFor(esp) {
+    if (NO_OWNER_SPECIALTIES.indexOf(esp) !== -1) return "";
+    var d = getDay(state.selectedDay), owners = state.ownersByMonth[state.selectedMonth];
+    if (!d || !owners) return "";
+    var firsts = ownerEntries(owners, esp, d.day).filter(function (e) { return !e.repeat && isAvailable(e.name, d); })
+      .map(function (e) { return e.name; }).sort(function (a, b) { return juniorityRank(a) - juniorityRank(b); });
+    return firsts[0] || "";
+  }
+  // Casos con varias piezas que hay que preguntar: botes con el mismo nº de biopsia, o una pieza con
+  // piezas adjuntas, cuando en su especialidad hay alguien de primera rotación.
+  function findSplitCases() {
+    var out = [], byRef = {}, inGroup = {};
+    state.pending.forEach(function (p) {
+      if (p.assignTo || (p.qty || 1) !== 1 || p.adjOnly) return;
+      var b = refBase(p.ref);
+      if (b) (byRef[b] = byRef[b] || []).push(p);
+    });
+    Object.keys(byRef).forEach(function (b) {
+      var list = byRef[b];
+      if (list.length < 2) return;
+      var withRot = list.filter(function (p) { return firstRotatorFor(p.esp); });
+      if (!withRot.length) return;
+      list.forEach(function (p) { inGroup[p.pid] = true; });
+      var prev = list.filter(function (p) { return p.caseRole === "rot"; })[0];
+      var def = prev ? prev.pid : list[0].caseRole === "all" ? "all"
+        : withRot.slice().sort(function (a, c) { return c.media - a.media; })[0].pid;
+      out.push({ kind: "ref", key: b, resi: firstRotatorFor(withRot[0].esp), esp: withRot[0].esp, list: list, def: def,
+        comps: list.map(function (p) { return { id: p.pid, label: (refLetters(p.ref).join("/") || "") + " · " + itemName(p) + " (" + p.esp + ", " + fmtMin(p.media) + ")" }; }) });
+    });
+    state.pending.forEach(function (p) {
+      if (inGroup[p.pid] || p.assignTo || (p.qty || 1) !== 1 || p.adjOnly || !cleanAdj(p.adj)) return;
+      var resi = firstRotatorFor(p.esp);
+      if (!resi) return;
+      var row = DATA.find(function (r) { return r.esp === p.esp && r.tipo === p.tipo; });
+      var n = cleanAdj(p.adj);
+      out.push({ kind: "adj", key: p.pid, resi: resi, esp: p.esp, p: p, def: p.split === "adj" ? "adj" : p.split === "all" ? "all" : "main",
+        comps: [
+          { id: "main", label: "La pieza principal: " + p.tipo + " (" + fmtMin(row ? pieceMedia(row, p.complex, 0) : p.media - n * ADJ_MIN) + ")" + (n ? " — las " + (n === 1 ? "adjunta" : n + " adjuntas") + " al reparto" : "") },
+          { id: "adj", label: "Una pieza adjunta (" + ADJ_MIN + " min)" + " — la principal" + (n > 1 ? " y las otras adjuntas" : "") + " al reparto" }
+        ] });
+    });
+    return out;
+  }
+  var pendingCases = [];
+  function openCaseModal(cases) {
+    pendingCases = cases;
+    var box = document.getElementById("case-list");
+    box.innerHTML = cases.map(function (c, i) {
+      var title = c.kind === "ref" ? "Caso " + c.key : itemName(c.p) + (c.p.ref ? " · " + c.p.ref : "") + " + " + (cleanAdj(c.p.adj) === 1 ? "1 adjunta" : cleanAdj(c.p.adj) + " adjuntas");
+      return '<div class="case-item"><h4>' + xmlEscape(title) + ' <span style="font-weight:400;color:var(--ink-soft);">· ' + xmlEscape(c.esp) + ', rota ' + xmlEscape(c.resi) + '</span></h4>' +
+        '<div style="font-size:.8rem;color:var(--ink-soft);margin-bottom:4px;">¿Cuál incluye ' + xmlEscape(c.resi) + '?</div>' +
+        c.comps.map(function (k) {
+          return '<label><input type="radio" name="case-' + i + '" value="' + xmlEscape(k.id) + '"' + (c.def === k.id ? ' checked' : '') + '> <span>' + xmlEscape(k.label) + '</span></label>';
+        }).join("") +
+        '<label class="case-all"><input type="radio" name="case-' + i + '" value="all"' + (c.def === "all" ? ' checked' : '') + '> <span>Todo el caso para ' + xmlEscape(c.resi) + '</span></label></div>';
+    }).join("");
+    document.getElementById("case-modal").hidden = false;
+    var first = box.querySelector("input:checked"); if (first) first.focus();
+  }
+  document.getElementById("case-cancel").addEventListener("click", function () { document.getElementById("case-modal").hidden = true; });
+  document.getElementById("case-ok").addEventListener("click", function () {
+    pendingCases.forEach(function (c, i) {
+      var sel = document.querySelector('input[name="case-' + i + '"]:checked');
+      var v = sel ? sel.value : c.def;
+      if (c.kind === "ref") c.list.forEach(function (p) { p.caseRole = v === "all" ? "all" : (p.pid === v ? "rot" : "pool"); });
+      else c.p.split = v;
+    });
+    document.getElementById("case-modal").hidden = true;
+    doCalcular();
+  });
+  document.getElementById("case-modal").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") { ev.preventDefault(); document.getElementById("case-ok").click(); }
+    if (ev.key === "Escape") document.getElementById("case-cancel").click();
   });
 
   document.getElementById("generate-excel-btn").addEventListener("click", function () {
@@ -3177,7 +3273,7 @@
       if (!p.pid) p.pid = newId();
       return {
         uid: p.pid + "-" + (i || 0), carriedFrom: p.carriedFrom || "", decaSince: p.decaSince || "", decaConf: p.decaConf || "", hist: p.hist || [], cli: p.cli || null, ref: (p.qty || 1) === 1 ? p.ref || "" : "", oid: p.oid || (p.pid + "-" + (i || 0)),
-        esp: p.esp, tipo: p.tipo, media: p.media, complex: p.complex, urgent: p.urgent, adj: cleanAdj(p.adj),
+        esp: p.esp, tipo: p.tipo, media: p.media, complex: p.complex, urgent: p.urgent, adj: cleanAdj(p.adj), adjOnly: !!p.adjOnly,
         dias: p.dias || 0, neoplasica: !!p.neoplasica, nota: p.nota || ""
       };
     }
@@ -3215,10 +3311,43 @@
       return { entries: entries, avail: avail, sharers: sharers };
     }
     var ownerItemsByEsp = {};
+    // Casos con varias piezas (botes o piezas adjuntas) donde ya se eligió cuál incluye quien rota:
+    // esa sigue el camino normal y las demás van directas al reparto de POST y Tarde 2.
+    function toPool(item, why) {
+      item.splitCase = true;
+      item.note = why;
+      restoItems.push(item);
+    }
     autoPending.forEach(function (p) {
+      if (p.caseRole === "pool") {
+        for (var q = 0; q < p.qty; q++) toPool(makeItem(p, q), "Caso " + refBase(p.ref) + ": otra pieza del caso la incluye quien rota — esta va al reparto");
+        return;
+      }
       var info = rotationSharers(p.esp);
+      var adjN = cleanAdj(p.adj);
+      if ((p.qty || 1) === 1 && adjN && !p.adjOnly && (p.split === "main" || p.split === "adj") && info.sharers.length) {
+        var main = makeItem(p, 0);
+        var row = DATA.find(function (r) { return r.esp === p.esp && r.tipo === p.tipo; });
+        var adjIt = Object.assign(cloneJson(main), { uid: p.pid + "-a", oid: (p.oid || p.pid + "-0") + "-a", adjOnly: true, complex: false, urgent: false });
+        var rotIt, poolIt;
+        if (p.split === "main") {
+          main.adj = 0; main.media = pieceMedia(row, p.complex, 0);
+          adjIt.adj = adjN; adjIt.media = adjN * ADJ_MIN;
+          rotIt = main; poolIt = adjIt;
+        } else {
+          adjIt.adj = 1; adjIt.media = ADJ_MIN;
+          main.adj = adjN - 1; main.media = pieceMedia(row, p.complex, adjN - 1);
+          rotIt = adjIt; poolIt = main;
+        }
+        [rotIt, poolIt].forEach(function (it) { it.w = isDeca(state.selectedDay, it.uid, it) ? 0 : it.media; });
+        rotIt.caseRot = true;
+        (ownerItemsByEsp[p.esp] = ownerItemsByEsp[p.esp] || []).push(rotIt);
+        toPool(poolIt, "Del mismo caso que " + itemName(rotIt) + " (la incluye quien rota) — va al reparto");
+        return;
+      }
       for (var i = 0; i < p.qty; i++) {
         var item = makeItem(p, i);
+        if (p.caseRole === "rot") item.caseRot = true;
         if (info.sharers.length) {
           (ownerItemsByEsp[p.esp] = ownerItemsByEsp[p.esp] || []).push(item);
         } else {
@@ -3424,6 +3553,8 @@
       });
       Object.keys(cases).forEach(function (b) {
         var list = cases[b], owners = {};
+        // un caso repartido a propósito (una pieza para quien rota y el resto al reparto) no se junta
+        if (list.some(function (x) { return x.it.splitCase || x.it.caseRot; })) return;
         list.forEach(function (x) { owners[x.n] = (owners[x.n] || 0) + x.it.w + 0.001; });
         if (Object.keys(owners).length < 2) return;
         var manual = list.filter(function (x) { return x.it.via === "manual"; })[0];
@@ -3447,7 +3578,7 @@
       tardeTotal += people[name].tarde.reduce(function (a, x) { return a + x.w; }, 0);
     });
 
-    Object.keys(people).forEach(function (n) { people[n].manana.concat(people[n].tarde).forEach(function (it) { delete it.w; }); });
+    Object.keys(people).forEach(function (n) { people[n].manana.concat(people[n].tarde).forEach(function (it) { delete it.w; delete it.splitCase; delete it.caseRot; }); });
     return {
       dateKey: state.selectedDay, monthKey: monthKey,
       dayLabel: d.weekday + " " + d.day + " (" + monthEntryForKey(monthKey).label + ")",
@@ -3596,7 +3727,7 @@
             '<option value="manana"' + (slotKey === "manana" ? " selected" : "") + '>Mañana</option>' +
             '<option value="tarde"' + (slotKey === "tarde" ? " selected" : "") + '>Tarde</option>';
           li.innerHTML =
-            '<div class="rc-item-top"><label class="done-check"><input type="checkbox" class="done-input" data-uid="' + xmlEscape(it.uid || "") + '"' + (isDone ? " checked" : "") + ' title="Marcar como incluida"><span class="rc-item-name">' + it.tipo + (cleanAdj(it.adj) ? ' <span class="pill-adj">' + adjLabel(it.adj) + '</span>' : '') + '</span></label>' +
+            '<div class="rc-item-top"><label class="done-check"><input type="checkbox" class="done-input" data-uid="' + xmlEscape(it.uid || "") + '"' + (isDone ? " checked" : "") + ' title="Marcar como incluida"><span class="rc-item-name">' + itemName(it) + (cleanAdj(it.adj) && !it.adjOnly ? ' <span class="pill-adj">' + adjLabel(it.adj) + '</span>' : '') + '</span></label>' +
             '<span class="rc-right">' + atrasoBadge(it) + '<span class="num">' + timeLabel(r.dateKey, it) + '</span></span></div>' +
             '<div><input class="ref-input card-ref" data-name="' + xmlEscape(name) + '" data-slot="' + slotKey + '" data-idx="' + ii + '" placeholder="nº biopsia" maxlength="20" value="' + xmlEscape(it.ref || "") + '" title="Nº de biopsia"></div>' +
             '<div>' + (it.urgent ? '<span class="pill-urgent" style="margin-left:0;">Urgente</span>' : '') +
@@ -5883,18 +6014,21 @@
   var ADJ_MIN = 10;
   function cleanAdj(v) { return Math.min(20, Math.max(0, parseInt(v, 10) || 0)); }
   function pieceMedia(row, complex, adj) { return row.media + (complex ? COMPLEX_EXTRA_MIN : 0) + cleanAdj(adj) * ADJ_MIN; }
+  // Nombre de una pieza para mostrar: las adjuntas separadas de su pieza principal salen como tales.
+  function itemName(it) { return it.adjOnly ? "Adjunta" + (cleanAdj(it.adj) > 1 ? "s (" + cleanAdj(it.adj) + ")" : "") + " de " + it.tipo : it.tipo; }
   function adjLabel(n) { n = cleanAdj(n); return n ? "+ " + n + (n === 1 ? " adjunta" : " adjuntas") : ""; }
   function sexoLabel(v) { return v === "F" ? "Mujer" : v === "M" ? "Hombre" : ""; }
   function cleanItem(it) {
     if (!it) return null;
     var row = DATA.find(function (r) { return r.esp === it.esp && r.tipo === it.tipo; });
     if (!row) return null;
-    var o = { esp: row.esp, tipo: row.tipo, media: pieceMedia(row, it.complex, it.adj), complex: !!it.complex, urgent: !!it.urgent,
+    var o = { esp: row.esp, tipo: row.tipo, media: it.adjOnly ? cleanAdj(it.adj) * ADJ_MIN : pieceMedia(row, it.complex, it.adj), complex: !!it.complex, urgent: !!it.urgent,
       dias: Math.max(0, parseInt(it.dias, 10) || 0), neoplasica: !!it.neoplasica, nota: noAngles(it.nota || "") };
     if (it.note) o.note = noAngles(it.note);
     if (VIA_OK.indexOf(it.via) !== -1) o.via = it.via;
     if (it.rotPrio) o.rotPrio = true;
     if (cleanAdj(it.adj)) o.adj = cleanAdj(it.adj);
+    if (it.adjOnly && o.adj) { o.adjOnly = true; o.complex = false; }
     if (typeof it.uid === "string" && /^[a-z0-9-]{1,40}$/.test(it.uid)) o.uid = it.uid;
     if (/^\d{4}-\d{2}-\d{2}$/.test(it.carriedFrom || "")) o.carriedFrom = it.carriedFrom;
     if (/^\d{4}-\d{2}-\d{2}$/.test(it.decaSince || "")) o.decaSince = it.decaSince;
@@ -5917,6 +6051,8 @@
       it.qty = Math.min(99, Math.max(1, parseInt(p.qty, 10) || 1));
       it.assignTo = allowedName(p.assignTo) || null;
       if (p.fromDeDia) it.fromDeDia = String(p.fromDeDia);
+      if (["rot", "pool", "all"].indexOf(p.caseRole) !== -1) it.caseRole = p.caseRole;
+      if (["main", "adj", "all"].indexOf(p.split) !== -1) it.split = p.split;
       if (/^\d{4}-\d{2}-\d{2}$/.test(p.lateFrom || "")) it.lateFrom = p.lateFrom;
       it.pid = typeof p.pid === "string" && /^[a-z0-9]{1,30}$/.test(p.pid) ? p.pid : newId();
       delete it.uid;
@@ -6257,7 +6393,7 @@
       var c = cleanItem(x.it);
       if (!c) return;
       state.pending.push({
-        esp: c.esp, tipo: c.tipo, media: c.media, qty: 1, complex: c.complex, urgent: c.urgent, neoplasica: c.neoplasica, adj: c.adj || 0,
+        esp: c.esp, tipo: c.tipo, media: c.media, qty: 1, complex: c.complex, urgent: c.urgent, neoplasica: c.neoplasica, adj: c.adj || 0, adjOnly: !!c.adjOnly,
         dias: c.dias + step, nota: c.nota, assignTo: null, pid: newId(), carriedFrom: pk, decaSince: decaFrom(x.it) || "", decaConf: decaFrom(x.it) ? decaConfFrom(x.it) : "",
         hist: (c.hist || []).concat([{ d: pk, w: x.owner || "sin repartir" }]),
         cli: c.cli || null, oid: c.oid || itemOid(x.it)
@@ -6334,7 +6470,7 @@
         var isDone = isMarked(state.selectedDay, it.uid), inDeca = isDeca(state.selectedDay, it.uid, it);
         html += '<li class="rc-item' + delayRowClass(it, umbral) + (isDone ? " rc-done" : "") + (inDeca && !isDone ? " rc-deca" : "") + '">' +
           '<div class="rc-item-top"><label class="done-check"><input type="checkbox" class="arr-done" data-uid="' + xmlEscape(it.uid) + '"' + (isDone ? " checked" : "") + '>' +
-          '<span class="rc-item-name">' + (it.ref ? '<span class="ref-tag">' + xmlEscape(it.ref) + '</span> ' : '') + xmlEscape(it.tipo) + (cleanAdj(it.adj) ? ' <span class="pill-adj">' + adjLabel(it.adj) + '</span>' : '') + '</span></label><span class="rc-right">' + atrasoBadge(it) + '<span class="num">' + fmtMin(it.media) + '</span></span></div>' +
+          '<span class="rc-item-name">' + (it.ref ? '<span class="ref-tag">' + xmlEscape(it.ref) + '</span> ' : '') + xmlEscape(itemName(it)) + (cleanAdj(it.adj) && !it.adjOnly ? ' <span class="pill-adj">' + adjLabel(it.adj) + '</span>' : '') + '</span></label><span class="rc-right">' + atrasoBadge(it) + '<span class="num">' + fmtMin(it.media) + '</span></span></div>' +
           '<div><span class="pill-flag" style="margin-left:0;">Del ' + xmlEscape(shortDate(it.carriedFrom)) + '</span>' +
           (it.neoplasica ? '<span class="pill-neoplasica">Neoplásica</span>' : '') +
           (inDeca ? '<span class="pill-deca">Descalcificación desde ' + xmlEscape(shortDate(decaSinceOf(state.selectedDay, it.uid, it))) + '</span>' : '') +
