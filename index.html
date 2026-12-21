@@ -497,6 +497,13 @@
     border-radius: 16px; padding: 16px 26px; font-family: var(--font-display, inherit); font-size: 1.35rem; font-weight: 700; text-align: center; max-width: 90vw; animation: party-pop .5s cubic-bezier(.2,1.4,.4,1); }
   @keyframes party-pop { 0% { transform: translate(-50%, -50%) scale(.6); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
   #add-form.tec-mode .tec-hide, #add-form.tec-mode #neoplasica-row, #add-form.tec-mode #botes-box { display: none !important; }
+  .pd-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; position: relative; }
+  .pd-row #post-date-text { width: 130px; font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+  .pd-row #post-date-text.bad { border-color: var(--crit); }
+  .pd-native { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+  .pd-tag { display: inline-block; font-size: .72rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; margin-left: 6px; }
+  .pd-tag.hoy { background: var(--good-soft); color: var(--good); }
+  .pd-tag.otro { background: var(--warn-soft); color: var(--warn); }
   .rec-check { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); margin-right: 8px; cursor: pointer; }
   .dd-item.rec { background: var(--good-soft); }
   .dd-item.intraop, .prev-item.intraop { box-shadow: inset 4px 0 0 var(--warn); }
@@ -718,8 +725,14 @@
         <div class="card">
           <h3>Día a repartir</h3>
           <div class="field">
-            <label for="post-date">Fecha</label>
-            <input type="date" id="post-date">
+            <label for="post-date-text">Fecha del reparto</label>
+            <div class="pd-row">
+              <input type="text" id="post-date-text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off" aria-describedby="post-date-info">
+              <button type="button" class="btn btn-ghost btn-sm" id="post-date-cal" title="Elegir en el calendario" aria-label="Elegir en el calendario">📅</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="post-date-today">Hoy</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="post-date-next" title="Repartir por adelantado el siguiente día laborable">Siguiente día →</button>
+              <input type="date" id="post-date" class="pd-native" tabindex="-1" aria-hidden="true">
+            </div>
             <div id="post-date-info" class="settings-note" style="margin:6px 0 0;"></div>
           </div>
           <div style="display:none;"><select id="month-select"></select><select id="day-select"></select></div>
@@ -2024,7 +2037,33 @@
     renderNecroChecklist();
   });
   renderDaySelectOptions();
-  document.getElementById("post-date").addEventListener("change", function (e) { goToDate(e.target.value); });
+  document.getElementById("post-date").addEventListener("change", function (e) { if (e.target.value) goToDate(e.target.value); });
+  // Fecha en formato español dd/mm/aaaa (el selector nativo del navegador puede salir en formato inglés).
+  function esDate(k) { return k ? k.slice(8, 10) + "/" + k.slice(5, 7) + "/" + k.slice(0, 4) : ""; }
+  function parseEsDate(v) {
+    var m = String(v || "").trim().match(/^(\d{1,2})\s*[\/\-.]\s*(\d{1,2})(?:\s*[\/\-.]\s*(\d{2}|\d{4}))?$/);
+    if (!m) return null;
+    var d = +m[1], mo = +m[2], y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : +todayKey().slice(0, 4);
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+    return y + "-" + pad2(mo) + "-" + pad2(d);
+  }
+  var pdText = document.getElementById("post-date-text");
+  pdText.addEventListener("change", function () {
+    var k = parseEsDate(pdText.value);
+    if (!k) { pdText.classList.add("bad"); pdText.title = "Escribe la fecha como dd/mm/aaaa (p. ej. 22/12/2026)"; return; }
+    pdText.classList.remove("bad"); pdText.title = "";
+    goToDate(k);
+    pdText.value = esDate(k);
+  });
+  pdText.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); pdText.dispatchEvent(new Event("change")); } });
+  document.getElementById("post-date-cal").addEventListener("click", function () {
+    var nat = document.getElementById("post-date");
+    nat.value = state.selectedDay;
+    try { if (nat.showPicker) nat.showPicker(); else nat.click(); } catch (e) { nat.click(); }
+  });
+  document.getElementById("post-date-today").addEventListener("click", function () { goToDate(todayKey()); });
+  document.getElementById("post-date-next").addEventListener("click", function () { goToDate(nextWorkingKey(state.selectedDay)); });
 
   // Day strip: dropdowns bound to the same schedule entry as "Ajustes".
   function fillSingleSelect(el, value) {
@@ -2044,8 +2083,13 @@
     var pdEl = document.getElementById("post-date");
     if (pdEl) {
       pdEl.value = state.selectedDay;
+      var pdT = document.getElementById("post-date-text");
+      if (pdT && document.activeElement !== pdT) { pdT.value = esDate(state.selectedDay); pdT.classList.remove("bad"); }
+      var tk0 = todayKey(), sd = state.selectedDay;
+      var rel = sd === tk0 ? '<span class="pd-tag hoy">hoy</span>'
+        : '<span class="pd-tag otro">' + (sd === nextWorkingKey(tk0) ? "siguiente día laborable" : sd > tk0 ? "día futuro" : "día pasado") + ' · hoy es ' + esDate(tk0) + '</span>';
       var hasPlan = (state.scheduleByMonth[state.selectedMonth] || []).some(function (x) { return x.post || x.tarde2 || x.dia; });
-      document.getElementById("post-date-info").innerHTML = xmlEscape(longDate(state.selectedDay)) +
+      document.getElementById("post-date-info").innerHTML = xmlEscape(longDate(state.selectedDay)) + rel +
         (d.holiday ? " · <b>festivo: " + xmlEscape(d.holiday) + "</b>" : d.weekend ? " · fin de semana" : "") +
         (hasPlan ? "" : '<br><span style="color:var(--warn);">Este mes no tiene planning: elige aquí POST, Tarde 2 y Día a mano, o importa el planning en la pestaña Planning.</span>');
     }
