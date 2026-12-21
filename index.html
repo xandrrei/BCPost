@@ -496,9 +496,7 @@
   .party-banner { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); background: var(--surface); color: var(--ink); border: 2px solid var(--hema); box-shadow: var(--shadow);
     border-radius: 16px; padding: 16px 26px; font-family: var(--font-display, inherit); font-size: 1.35rem; font-weight: 700; text-align: center; max-width: 90vw; animation: party-pop .5s cubic-bezier(.2,1.4,.4,1); }
   @keyframes party-pop { 0% { transform: translate(-50%, -50%) scale(.6); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
-  .tec-row { display: flex; align-items: center; gap: 8px; }
-  .tec-row input { width: 80px; text-align: center; font-size: 1.05rem; font-weight: 700; }
-  .tec-row .num { margin-left: 4px; color: var(--ink-soft); }
+  #add-form.tec-mode .tec-hide, #add-form.tec-mode #neoplasica-row, #add-form.tec-mode #botes-box { display: none !important; }
   .rec-check { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); margin-right: 8px; cursor: pointer; }
   .dd-item.rec { background: var(--good-soft); }
   .dd-item.intraop, .prev-item.intraop { box-shadow: inset 4px 0 0 var(--warn); }
@@ -761,6 +759,7 @@
 
         <div class="card">
           <h3>Añadir pieza</h3>
+          <div id="add-form">
           <div class="field">
             <label for="add-esp">Especialidad</label>
             <select id="add-esp"></select>
@@ -774,17 +773,17 @@
               <label for="add-qty">Cantidad</label>
               <input type="number" id="add-qty" value="1" min="1" max="99">
             </div>
-            <div class="field qty">
+            <div class="field qty tec-hide">
               <label for="add-dias">Días de espera</label>
               <input type="number" id="add-dias" value="0" min="0" max="60">
             </div>
           </div>
           <p class="auto-urgent-note" id="auto-urgent-note" style="display:none;">Protocolo linfoma y piezas de neuro entran siempre en el cupo de mañana automáticamente.</p>
-          <div class="checkbox-row" id="urgent-row">
+          <div class="checkbox-row tec-hide" id="urgent-row">
             <input type="checkbox" id="add-urgent">
             <label for="add-urgent">Urgente — se asigna directamente a la persona de POST</label>
           </div>
-          <div class="checkbox-row">
+          <div class="checkbox-row tec-hide">
             <input type="checkbox" id="add-complex">
             <label for="add-complex" title="Más complicada de lo normal o hay que consultarla con un adjunto">Pieza compleja (+10 min)</label>
           </div>
@@ -792,7 +791,7 @@
             <input type="checkbox" id="add-neoplasica">
             <label for="add-neoplasica">Pieza neoplásica</label>
           </div>
-          <div class="field">
+          <div class="field tec-hide">
             <label for="add-ref">Nº de biopsia (opcional)</label>
             <input type="text" id="add-ref" placeholder="p. ej. 13 o B26-13-A" maxlength="20" autocomplete="off" style="font-family:'IBM Plex Mono',monospace;">
             <button type="button" class="link-btn" id="botes-toggle">+ Varios botes de este caso</button>
@@ -807,21 +806,11 @@
             <label for="add-nota">Nota (opcional)</label>
             <input type="text" id="add-nota" placeholder="p. ej. revisar con adjunto…">
           </div>
-          <div class="field">
+          <div class="field tec-hide">
             <label for="add-assign">Asignar directamente a (opcional)</label>
             <select id="add-assign"></select>
           </div>
           <button class="btn btn-primary btn-block" id="add-piece-btn">Añadir a la lista</button>
-        </div>
-
-        <div class="card tec-card">
-          <h3>Piezas adjuntas de técnico</h3>
-          <p class="settings-note">Cuántas hay en total hoy, sin distinguirlas. Cada una cuenta 10 min y se reparten por tiempo, como el resto.</p>
-          <div class="tec-row">
-            <button type="button" class="btn btn-ghost" id="tec-minus" aria-label="Una menos">−</button>
-            <input type="number" id="tec-count" min="0" max="200" value="0" aria-label="Piezas adjuntas de técnico">
-            <button type="button" class="btn btn-ghost" id="tec-plus" aria-label="Una más">+</button>
-            <span class="num" id="tec-min">0 min</span>
           </div>
         </div>
 
@@ -1182,8 +1171,11 @@
     ["NEFRO", "Nefrectomía no tumoral", 8, 30, ""],
     ["NEFRO", "Riñón descartado / donante", 6, 20, ""],
     ["DER", "Piezas de dermatología (tiempo provisional, de la tabla anterior)", 2, 55, "S"],
-    ["TÉCNICO", "Pieza adjunta de técnico", null, 10, ""],
-    ["TÉCNICO", "Pieza técnica (sin especialidad)", null, 10, ""]
+    ["TÉCNICO", "Pieza adjunta de técnico · 5 min", null, 5, ""],
+    ["TÉCNICO", "Pieza adjunta de técnico · 10 min", null, 10, ""],
+    ["TÉCNICO", "Pieza adjunta de técnico · 15 min", null, 15, ""],
+    ["TÉCNICO", "Pieza adjunta de técnico", null, 10, "H"],
+    ["TÉCNICO", "Pieza técnica (sin especialidad)", null, 10, "H"]
   ].map(function (r) {
     return { esp: r[0], tipo: r[1], n: r[2], media: r[3], estado: r[4] };
   });
@@ -1492,6 +1484,7 @@
     var tbody = document.getElementById("ref-tbody");
     tbody.innerHTML = "";
     DATA.filter(function (r) {
+      if (r.estado === "H") return false;
       var espMatch = activeEsp === "Todas" || r.esp === activeEsp;
       var qMatch = !q || r.tipo.toLowerCase().indexOf(q) !== -1;
       return espMatch && qMatch;
@@ -2113,19 +2106,25 @@
   var addTipoEl = document.getElementById("add-tipo");
   espSorted().forEach(function (e) {
     var o = document.createElement("option");
-    o.value = e; o.textContent = e;
+    o.value = e; o.textContent = e === "TÉCNICO" ? "TEC (adjuntas de técnico)" : e;
     addEspEl.appendChild(o);
   });
   function refreshTipoOptions() {
     var esp = addEspEl.value;
     addTipoEl.innerHTML = "";
-    DATA.filter(function (r) { return r.esp === esp; }).forEach(function (r) {
+    var isTec = esp === "TÉCNICO";
+    DATA.filter(function (r) { return r.esp === esp && r.estado !== "H"; }).forEach(function (r) {
       var o = document.createElement("option");
       o.value = r.tipo;
       var nText = (r.n === null || r.n === undefined) ? "tiempo fijo" : "n=" + r.n;
-      o.textContent = r.tipo + " (" + r.media + " min · " + fmt1(r.media / 10) + " ptos, " + nText + ")";
+      o.textContent = isTec ? r.media + " min por pieza" : r.tipo + " (" + r.media + " min · " + fmt1(r.media / 10) + " ptos, " + nText + ")";
+      if (isTec && r.media === 10) o.selected = true;
       addTipoEl.appendChild(o);
     });
+    // TEC: solo cuántas piezas, su tiempo (10 min por defecto) y una nota; lo demás no aplica.
+    document.getElementById("add-form").classList.toggle("tec-mode", isTec);
+    document.querySelector('label[for="add-tipo"]').textContent = isTec ? "Tiempo de cada pieza" : "Tipo de pieza";
+    document.querySelector('label[for="add-qty"]').textContent = isTec ? "Número de piezas" : "Cantidad";
     var autoUrgent = AUTO_URGENT_SPECIALTIES.indexOf(esp) !== -1;
     document.getElementById("auto-urgent-note").style.display = autoUrgent ? "block" : "none";
     var urgentRow = document.getElementById("urgent-row");
@@ -2232,8 +2231,19 @@
   }
 
   document.getElementById("add-piece-btn").addEventListener("click", function () {
-    if (botes.length) { addBotes(); return; }
     var esp = addEspEl.value;
+    if (esp === "TÉCNICO") {
+      var tRow = DATA.find(function (r) { return r.esp === esp && r.tipo === addTipoEl.value; });
+      if (!tRow) return;
+      state.pending.push({ esp: esp, tipo: tRow.tipo, media: tRow.media, qty: Math.max(1, parseInt(document.getElementById("add-qty").value, 10) || 1),
+        complex: false, urgent: false, neoplasica: false, dias: 0, nota: noAngles(document.getElementById("add-nota").value.trim()), assignTo: null, pid: newId(), ref: "" });
+      document.getElementById("add-qty").value = "1";
+      document.getElementById("add-nota").value = "";
+      state.result = null;
+      repartoTouched(); renderPending(); renderResults();
+      return;
+    }
+    if (botes.length) { addBotes(); return; }
     var tipo = addTipoEl.value;
     var qty = Math.max(1, parseInt(document.getElementById("add-qty").value, 10) || 1);
     var complex = document.getElementById("add-complex").checked;
@@ -2266,7 +2276,6 @@
   });
 
   function renderPending() {
-    if (typeof renderTec === "function" && document.getElementById("tec-count")) renderTec();
     var list = document.getElementById("pending-list");
     var emptyHint = document.getElementById("pending-empty");
     list.innerHTML = "";
@@ -3179,29 +3188,6 @@
     renderPending();
     renderResults();
   }
-  // ===== Piezas adjuntas de técnico: un total del día, 10 min cada una, que se reparte por tiempo =====
-  var TEC_TIPO = "Pieza adjunta de técnico";
-  function tecEntry() { return state.pending.filter(function (p) { return p.esp === "TÉCNICO" && p.tipo === TEC_TIPO && !p.assignTo; })[0] || null; }
-  function tecCount() { var e = tecEntry(); return e ? (e.qty || 0) : 0; }
-  function setTecCount(n) {
-    n = Math.max(0, Math.min(200, parseInt(n, 10) || 0));
-    var e = tecEntry();
-    if (n === tecCount()) { renderTec(); return; }
-    if (!n) state.pending = state.pending.filter(function (p) { return p !== e; });
-    else if (e) e.qty = n;
-    else state.pending.push({ esp: "TÉCNICO", tipo: TEC_TIPO, media: 10, qty: n, complex: false, urgent: false, neoplasica: false, dias: 0, nota: "", assignTo: null, pid: newId(), ref: "" });
-    state.result = null;
-    repartoTouched();
-    renderPending(); renderResults();
-  }
-  function renderTec() {
-    var n = tecCount(), inp = document.getElementById("tec-count");
-    if (document.activeElement !== inp) inp.value = n;
-    document.getElementById("tec-min").textContent = n ? n + " × 10 min = " + fmtMin(n * 10) : "0 min";
-  }
-  document.getElementById("tec-minus").addEventListener("click", function () { setTecCount(tecCount() - 1); });
-  document.getElementById("tec-plus").addEventListener("click", function () { setTecCount(tecCount() + 1); });
-  document.getElementById("tec-count").addEventListener("change", function (ev) { setTecCount(ev.target.value); });
   // Quién rota por primera vez en una especialidad el día seleccionado (el que se queda sus piezas).
   function firstRotatorFor(esp) {
     if (NO_OWNER_SPECIALTIES.indexOf(esp) !== -1) return "";
@@ -4913,7 +4899,7 @@
   espSorted().forEach(function (e) { var o = document.createElement("option"); o.value = e; o.textContent = e; ddEspEl.appendChild(o); });
   function refreshDdTipo(selected) {
     ddTipoEl.innerHTML = "";
-    DATA.filter(function (r) { return r.esp === ddEspEl.value; }).forEach(function (r) {
+    DATA.filter(function (r) { return r.esp === ddEspEl.value && r.estado !== "H"; }).forEach(function (r) {
       var o = document.createElement("option"); o.value = r.tipo; o.textContent = r.tipo;
       if (r.tipo === selected) o.selected = true;
       ddTipoEl.appendChild(o);
@@ -5142,7 +5128,7 @@
     var html = "";
     espSorted().forEach(function (e) {
       html += '<optgroup label="' + xmlEscape(e) + '">';
-      DATA.filter(function (r) { return r.esp === e; }).forEach(function (r) {
+      DATA.filter(function (r) { return r.esp === e && (r.estado !== "H" || (r.esp === esp && r.tipo === tipo)); }).forEach(function (r) {
         var v = r.esp + "||" + r.tipo;
         html += '<option value="' + xmlEscape(v) + '"' + (r.esp === esp && r.tipo === tipo ? " selected" : "") + '>' + xmlEscape(r.tipo) + '</option>';
       });
