@@ -1203,6 +1203,19 @@
 </div>
 
 <script>
+(function(){
+  function show(msg){
+    try{
+      var b=document.getElementById("js-error-bar");
+      if(!b){b=document.createElement("div");b.id="js-error-bar";b.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b42318;color:#fff;font:13px/1.4 system-ui,sans-serif;padding:8px 12px;white-space:pre-wrap;cursor:pointer";b.title="Clic para cerrar";b.onclick=function(){b.remove();};document.body.appendChild(b);}
+      b.textContent="⚠️ Error en la app (haz una captura y envíala): "+msg;
+    }catch(e){}
+  }
+  window.addEventListener("error",function(e){show((e.message||"")+(e.lineno?" · línea "+e.lineno:""));});
+  window.addEventListener("unhandledrejection",function(e){var r=e.reason;show(r&&r.message?String(r.name||"")+": "+r.message:String(r));});
+})();
+</script>
+<script>
 (function () {
   "use strict";
 
@@ -6079,7 +6092,12 @@
     }).catch(fsFail);
   }
   document.getElementById("fs-connect-btn").addEventListener("click", function () {
-    window.showDirectoryPicker({ id: "reparto-dedia", mode: "readwrite" }).then(function (h) {
+    fsLastError = ""; renderFsStatus();
+    if (typeof window.showDirectoryPicker !== "function") { fsLastError = "Este navegador no permite elegir carpetas. Abre la app en Chrome o Edge (no en Firefox ni Safari)."; renderFsStatus(); return; }
+    var pick;
+    try { pick = window.showDirectoryPicker({ id: "reparto-dedia", mode: "readwrite" }); }
+    catch (e0) { try { pick = window.showDirectoryPicker(); } catch (e1) { fsLastError = fsErrorText(e1); renderFsStatus(); return; } }
+    pick.then(function (h) {
       return fsVerify(h, true).then(function (ok) {
         if (!ok) { fsLastError = "No se ha dado permiso para usar la carpeta."; renderFsStatus(); return; }
         fsSavedHandle = h;
