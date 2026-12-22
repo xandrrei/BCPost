@@ -426,6 +426,7 @@
   .done-check { display: flex; align-items: flex-start; gap: 6px; cursor: pointer; min-width: 0; }
   .done-check input { width: 15px; height: 15px; margin-top: 2px; accent-color: var(--good); flex-shrink: 0; }
   .rc-item.rc-done { opacity: 0.6; }
+  .rc-item.rc-tec { background: #eeedf3; border-left: 4px solid #8a8a99; }
   .rc-item.rc-done .rc-item-name { text-decoration: line-through; }
   .arr-person { margin-top: 10px; }
   .arr-person h4 { margin: 0 0 6px; font-size: 0.86rem; display: flex; gap: 6px; align-items: center; }
@@ -2996,10 +2997,11 @@
 
       html += '<div class="resident-col"><div class="resident-col-head">' +
         '<div class="rc-name">' + xmlEscape(name) + " " + tags.map(function (t) { return '<span class="rc-role-tag">' + xmlEscape(t) + '</span>'; }).join(" ") + '</div>' +
-        '<div class="rc-total"><span class="num">' + fmtMin(total) + '</span> · ' + (p.manana.length + tardeItems.length) + ' piezas' +
+        '<div class="rc-total"><span class="num">' + fmtMin(total) + '</span> · ' + (function () { var all = p.manana.concat(tardeItems); return all.filter(function (x) { return !isTecItem(x); }).length + (all.some(isTecItem) ? 1 : 0); })() + ' piezas' +
         (p.cappedNote ? '<br/><span class="rc-item-note">' + xmlEscape(p.cappedNote) + '</span>' : '') + '</div></div>';
 
       function block(label, items) {
+        items = items.filter(function (x) { return !isTecItem(x); });
         if (!items.length) return;
         html += '<div class="rc-block-label">' + xmlEscape(label) + ' · ' + fmtMin(items.reduce(function (a, x) { return a + wMin(r.dateKey, x); }, 0)) + '</div><ul class="rc-items">';
         items.forEach(function (it) {
@@ -3018,6 +3020,13 @@
       }
       block("Mañana (9–16h)", p.manana);
       block("Tarde (16–20h)", tardeItems);
+      (function () {
+        var tec = p.manana.concat(tardeItems).filter(isTecItem);
+        if (!tec.length) return;
+        var nB = tec.reduce(function (a, x) { return a + (x.tecN ? cleanTecN(x.tecN) : 1); }, 0);
+        var min = tec.reduce(function (a, x) { return a + wMin(r.dateKey, x); }, 0);
+        html += '<div class="rc-block-label">Piezas de técnico · ' + fmtMin(min) + '</div><ul class="rc-items"><li class="rc-item" style="border-left:4px solid #8a8a99;"><div class="rc-item-top"><span class="rc-item-name">' + nB + ' pieza' + (nB === 1 ? '' : 's') + ' de técnico</span><span class="rc-right"><span class="num">' + fmtMin(min) + '</span></span></div></li></ul>';
+      })();
       if (!p.manana.length && !tardeItems.length) html += '<div class="rc-empty">Sin piezas asignadas.</div>';
       html += '</div>';
     });
@@ -3546,26 +3555,23 @@
     };
     // todas las piezas de técnico de una persona en una sola línea (las atrasadas aparte)
     var tecRows = function (list) {
-      var groups = {}, order = [];
+      if (!list.length) return "";
+      var n = 0, min = 0, old = 0, done = true, maxD = 0, oldIt = null;
       list.forEach(function (it) {
-        var k = String(it.dias || 0);
-        if (!groups[k]) { groups[k] = { n: 0, min: 0, dias: it.dias || 0, done: true, it: it }; order.push(k); }
-        var g = groups[k]; g.n += tecCount(it); g.min += wMin(r.dateKey, it); if (!isMarked(r.dateKey, it.uid)) g.done = false;
+        var k = tecCount(it); n += k; min += wMin(r.dateKey, it);
+        if ((it.dias || 0) >= 1 || it.carriedFrom) { old += k; if ((it.dias || 0) >= maxD) { maxD = it.dias || 0; oldIt = it; } }
+        if (!isMarked(r.dateKey, it.uid)) done = false;
       });
-      order.sort(function (a, b) { return b - a; });
-      return order.map(function (k) {
-        var g = groups[k];
-        return '<tr class="tec' + (g.done ? ' done' : '') + '"><td class="ck">' + (g.done ? '☑' : '☐') + '</td><td class="ref"></td>' +
-          '<td class="pz"><span class="bar c-tec"></span><b>' + g.n + ' bote' + (g.n === 1 ? '' : 's') + ' de técnico</b>' +
-          (g.dias ? ' <span class="tg d-' + catOf(g.it) + '">⏳ ' + g.dias + ' d</span>' : '') + '</td>' +
-          '<td class="mn">' + xmlEscape(sm(g.min)) + '</td></tr>';
-      }).join("");
+      return '<tr class="tec' + (done ? ' done' : '') + '"><td class="ck">' + (done ? '☑' : '☐') + '</td><td class="ref"></td>' +
+        '<td class="pz"><span class="bar c-tec"></span><b>' + n + ' pieza' + (n === 1 ? '' : 's') + ' de técnico</b>' +
+        (old ? ' <span class="tg' + (oldIt ? ' d-' + catOf(oldIt) : '') + '">' + old + ' de días anteriores</span>' : '') + '</td>' +
+        '<td class="mn">' + xmlEscape(sm(min)) + '</td></tr>';
     };
     var section = function (label, list) {
       if (!list.length) return "";
       var normal = list.filter(function (it) { return !isTecItem(it); });
-      var tec = list.filter(isTecItem);
-      return (label ? '<tr class="sec"><td colspan="4">' + label + '</td></tr>' : '') + normal.map(row).join("") + tecRows(tec);
+      if (!normal.length) return "";
+      return (label ? '<tr class="sec"><td colspan="4">' + label + '</td></tr>' : '') + normal.map(row).join("");
     };
     var cards = names.map(function (n) {
       var p = r.people[n] || { manana: [], tarde: [] };
@@ -3578,10 +3584,11 @@
       var arr = (ex.arrastre || {})[n] || [];
       var all = p.manana.concat(p.tarde);
       var tot = all.reduce(function (a, x) { return a + wMin(r.dateKey, x); }, 0) + arrTallarMin(r.dateKey, n);
-      var both = p.manana.length && p.tarde.length;
-      var body = section(both ? "Mañana" : "", p.manana) + section(both ? "Tarde" : (p.tarde.length && !p.manana.length ? "" : "Tarde"), p.tarde) + section("De días anteriores", arr);
+      var nt = function (l) { return l.filter(function (x) { return !isTecItem(x); }).length; };
+      var both = nt(p.manana) && nt(p.tarde);
+      var body = section(both ? "Mañana" : "", p.manana) + section(both ? "Tarde" : (nt(p.tarde) && !nt(p.manana) ? "" : "Tarde"), p.tarde) + section("De días anteriores", arr) + tecRows(all.concat(arr).filter(isTecItem));
       var cls = n === r.post ? " post" : n === r.tarde2 ? " t2" : "";
-      if (all.length + arr.length <= 8) cls += " small";
+      if (nt(all) + nt(arr) <= 8) cls += " small";
       return '<div class="card' + cls + '"><div class="hd"><span class="nm">' + xmlEscape(n) + '</span>' +
         role.map(function (x) { return '<span class="chip">' + xmlEscape(x) + '</span>'; }).join("") +
         '<span class="tt">' + xmlEscape(sm(tot)) + '</span></div><table>' + body + '</table></div>';
@@ -4107,8 +4114,12 @@
       head.className = "resident-col-head";
       head.innerHTML =
         '<div class="rc-name">' + xmlEscape(av(name)) + " " + tags.map(function (t) { return t === "__mine__" ? '<span class="mine-tag">Tú</span>' : '<span class="rc-role-tag">' + xmlEscape(t) + '</span>'; }).join(" ") + '</div>' +
-        '<div class="rc-total"><span class="num">' + fmtMin(total) + '</span> · ' + (p.manana.length + p.tarde.length) + ' piezas' +
-        (function () { var all = p.manana.concat(p.tarde), n = all.filter(function (x) { return isMarked(r.dateKey, x.uid); }).length; return all.length ? ' · <b>' + n + '/' + all.length + ' incluidas</b>' : ''; })() +
+        (function () {
+          var all = p.manana.concat(p.tarde), norm = all.filter(function (x) { return !isTecItem(x); }), tec = all.filter(isTecItem);
+          var cnt = norm.length + (tec.length ? 1 : 0);
+          var nd = norm.filter(function (x) { return isMarked(r.dateKey, x.uid); }).length + (tec.length && tec.every(function (x) { return isMarked(r.dateKey, x.uid); }) ? 1 : 0);
+          return '<div class="rc-total"><span class="num">' + fmtMin(total) + '</span> · ' + cnt + ' pieza' + (cnt === 1 ? '' : 's') + (cnt ? ' · <b>' + nd + '/' + cnt + ' incluidas</b>' : '');
+        })() +
         (function () { var a = arrastreOf(r.dateKey, name); return a.length ? '<br><span class="rc-item-note">+ ' + a.length + ' pendiente(s) de días anteriores (' + fmtMin(a.reduce(function (s, x) { return s + x.media; }, 0)) + ', no cuentan en el reparto)</span>' : ''; })() +
         (p.cappedNote ? '<br><span class="rc-item-note">' + p.cappedNote + '</span>' : '') + '</div>';
       col.appendChild(head);
@@ -4119,11 +4130,14 @@
         if (!items.length) return;
         var lbl = document.createElement("div");
         lbl.className = "rc-block-label";
-        lbl.textContent = blockLabel + " · " + fmtMin(items.reduce(function (a, x) { return a + wMin(r.dateKey, x); }, 0));
+        var shown = items.filter(function (x) { return !isTecItem(x); });
+        if (!shown.length) return;
+        lbl.textContent = blockLabel + " · " + fmtMin(shown.reduce(function (a, x) { return a + wMin(r.dateKey, x); }, 0));
         col.appendChild(lbl);
         var ul = document.createElement("ul");
         ul.className = "rc-items";
         items.forEach(function (it, ii) {
+          if (isTecItem(it)) return; // van todas juntas en una sola caja al final
           var li = document.createElement("li");
           var isDone = isMarked(r.dateKey, it.uid), inDeca = isDeca(r.dateKey, it.uid, it);
           li.className = "rc-item" + delayRowClass(it, umbral) + (isDone ? " rc-done" : "") + (inDeca && !isDone ? " rc-deca" : "");
@@ -4154,6 +4168,37 @@
       }
       renderBlock("Mañana (9–16h)", p.manana, "manana");
       renderBlock("Tarde (16–20h)", p.tarde, "tarde");
+      renderTecBox();
+
+      // Todas las piezas de técnico de la persona en una sola caja, siempre al final:
+      // solo sirven para contar el tiempo, no se les pone nº de biopsia.
+      function renderTecBox() {
+        var tec = p.manana.concat(p.tarde).filter(isTecItem);
+        if (!tec.length) return;
+        var nB = 0, min = 0, old = 0, done = true;
+        tec.forEach(function (it) {
+          var k = it.tecN ? cleanTecN(it.tecN) : 1;
+          nB += k; min += wMin(r.dateKey, it);
+          if ((it.dias || 0) >= 1 || it.carriedFrom) old += k;
+          if (!isMarked(r.dateKey, it.uid)) done = false;
+        });
+        var lbl = document.createElement("div");
+        lbl.className = "rc-block-label";
+        lbl.textContent = "Piezas de técnico · " + fmtMin(min);
+        col.appendChild(lbl);
+        var ul = document.createElement("ul");
+        ul.className = "rc-items";
+        var li = document.createElement("li");
+        li.className = "rc-item rc-tec" + (done ? " rc-done" : "");
+        var personOpts = RESIDENT_MASTER.map(function (n) { return '<option value="' + n + '"' + (n === name ? " selected" : "") + '>' + n + '</option>'; }).join("");
+        li.innerHTML =
+          '<div class="rc-item-top"><label class="done-check"><input type="checkbox" class="tec-all-input" data-uids="' + xmlEscape(tec.map(function (x) { return x.uid || ""; }).join(" ")) + '"' + (done ? " checked" : "") + ' title="Marcar todas como incluidas"><span class="rc-item-name">' + nB + ' pieza' + (nB === 1 ? '' : 's') + ' de técnico</span></label>' +
+          '<span class="rc-right"><span class="num">' + fmtMin(min) + '</span></span></div>' +
+          '<span class="rc-item-personal-note">Solo para contar el tiempo' + (old ? ' · ' + old + ' de días anteriores' : '') + '</span>' +
+          '<div class="field-row" style="gap:6px;"><select class="tec-person-select" data-name="' + xmlEscape(name) + '" title="Pasar todas las piezas de técnico a otra persona">' + personOpts + '</select></div>';
+        ul.appendChild(li);
+        col.appendChild(ul);
+      }
 
       if (!p.manana.length && !p.tarde.length) {
         var emptyLi = document.createElement("div");
@@ -4188,6 +4233,26 @@
         if (toSlot === fromSlot) return;
         var item = r.people[name][fromSlot].splice(idx, 1)[0];
         r.people[name][toSlot].push(item);
+        repartoTouched();
+        renderResults();
+      });
+    });
+    colsEl.querySelectorAll("input.tec-all-input").forEach(function (inp) {
+      inp.addEventListener("change", function () {
+        var uids = inp.dataset.uids.split(" ").filter(Boolean);
+        uids.forEach(function (u, i) { setMark(r.dateKey, u, inp.checked, i < uids.length - 1); });
+      });
+    });
+    colsEl.querySelectorAll("select.tec-person-select").forEach(function (sel) {
+      sel.addEventListener("change", function () {
+        var fromName = sel.dataset.name, toName = sel.value;
+        if (toName === fromName) return;
+        ensurePerson(toName);
+        ["manana", "tarde"].forEach(function (sl) {
+          var keep = [];
+          r.people[fromName][sl].forEach(function (it) { if (isTecItem(it)) r.people[toName][sl].push(it); else keep.push(it); });
+          r.people[fromName][sl] = keep;
+        });
         repartoTouched();
         renderResults();
       });
