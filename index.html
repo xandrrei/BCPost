@@ -898,13 +898,14 @@
           <div class="resident-cols" id="resident-cols"></div>
           <div class="result-actions" style="margin-top:16px; flex-direction:column; align-items:flex-start;">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary" id="print-a4-btn">Imprimir reparto (A4)</button>
               <button class="btn btn-ghost" id="generate-image-btn">Genera imagen (PNG)</button>
               <button class="btn btn-ghost" id="generate-excel-btn">Genera Excel</button>
               <button class="btn btn-primary" id="email-btn">Enviar por correo</button>
               <button class="btn btn-ghost" id="share-btn" style="display:none;">Compartir…</button>
             </div>
             <div id="email-status" class="planning-status" style="margin-top:8px;"></div>
-            <p class="settings-note" style="margin:6px 0 0;">"Genera imagen" descarga una foto (PNG) del reparto con el mismo aspecto que ves aquí, lista para imprimir o compartir. "Genera Excel" descarga un archivo .xlsx (no CSV) con las mismas columnas de siempre.</p>
+            <p class="settings-note" style="margin:6px 0 0;">«Imprimir reparto (A4)» abre una lista corta, una línea por residente con sus piezas y nº de biopsia, lista para imprimir en una hoja A4. "Genera imagen" descarga una foto (PNG) del reparto con el mismo aspecto que ves aquí, lista para imprimir o compartir. "Genera Excel" descarga un archivo .xlsx (no CSV) con las mismas columnas de siempre.</p>
           </div>
         </div>
       </div>
@@ -3488,6 +3489,77 @@
 
   document.getElementById("generate-excel-btn").addEventListener("click", function () {
     if (state.result) generateExcel(state.result);
+  });
+  // ===== Reparto en lista corta para imprimir en A4 =====
+  function repartoPrintHtml(r) {
+    var owners = state.ownersByMonth[r.monthKey] || {};
+    var dayNum = dayNumFromDateKey(r.dateKey);
+    var necroRotation = state.necroRotationByMonth[r.monthKey];
+    var ex = state.repartoExtra[r.dateKey] || {};
+    var names = Object.keys(r.people).filter(function (n) { var p = r.people[n]; return p.manana.length + p.tarde.length; });
+    Object.keys(ex.arrastre || {}).forEach(function (n) { if (names.indexOf(n) === -1 && (ex.arrastre[n] || []).length) names.push(n); });
+    var rank = function (n) { return n === r.post ? 0 : n === r.tarde2 ? 1 : 2; };
+    names.sort(function (a, b) { return rank(a) - rank(b) || a.localeCompare(b, "es"); });
+    var piece = function (it) {
+      var bits = [];
+      if (isUrgentPiece(it)) bits.push("‼");
+      var txt = itemName(it) + (it.ref ? " " + it.ref : "");
+      var tags = [];
+      if (isDeca(r.dateKey, it.uid, it)) tags.push("decal");
+      if ((it.dias || 0) >= 1) tags.push(it.dias + "d");
+      if (it.complex) tags.push("compleja");
+      var done = isMarked(r.dateKey, it.uid);
+      return '<span class="pc' + (done ? ' done' : '') + '">' + (done ? '☑ ' : '☐ ') + (bits.length ? '<b class="u">' + bits.join("") + '</b> ' : '') + xmlEscape(txt) +
+        (tags.length ? ' <i>(' + xmlEscape(tags.join(", ")) + ')</i>' : '') + '</span>';
+    };
+    var lines = names.map(function (n) {
+      var p = r.people[n] || { manana: [], tarde: [] };
+      var role = [];
+      if (n === r.post) role.push("POST");
+      if (n === r.tarde2) role.push("Tarde 2");
+      ownerTagsFor(owners, n, dayNum).forEach(function (t) { role.push(t); });
+      if (n === necroRotation) role.push("NECRO");
+      if ((r.necroPersons || []).indexOf(n) !== -1) role.push("autopsia");
+      var tot = p.manana.concat(p.tarde).reduce(function (a, x) { return a + wMin(r.dateKey, x); }, 0) + arrTallarMin(r.dateKey, n);
+      var parts = [];
+      if (p.manana.length) parts.push((p.tarde.length ? '<span class="sl">Mañana:</span> ' : '') + p.manana.map(piece).join(", "));
+      if (p.tarde.length) parts.push('<span class="sl">Tarde:</span> ' + p.tarde.map(piece).join(", "));
+      var arr = (ex.arrastre || {})[n] || [];
+      if (arr.length) parts.push('<span class="sl">De días anteriores:</span> ' + arr.map(piece).join(", "));
+      return '<li><b class="nm">' + xmlEscape(n) + '</b>' + (role.length ? ' <span class="rl">' + xmlEscape(role.join(" · ")) + '</span>' : '') +
+        ' <span class="tt">' + xmlEscape(fmtMin(tot)) + '</span>: ' + parts.join(' <span class="sep">|</span> ') + '</li>';
+    }).join("");
+    var nPieces = names.reduce(function (a, n) { var p = r.people[n] || { manana: [], tarde: [] }; return a + p.manana.length + p.tarde.length; }, 0);
+    var day = esDate(r.dateKey);
+    return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Reparto ' + day + '</title><style>' +
+      '@page{size:A4;margin:12mm 12mm 14mm;}' +
+      'body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#111;margin:0;padding:16px;font-size:11.5pt;line-height:1.35;}' +
+      'h1{font-size:15pt;margin:0 0 2px;}' +
+      '.meta{font-size:10pt;color:#444;margin:0 0 10px;padding-bottom:6px;border-bottom:1.5px solid #3b3486;}' +
+      'ul{list-style:none;padding:0;margin:0;}' +
+      'li{padding:5px 0 5px 12px;border-bottom:1px solid #ddd;break-inside:avoid;position:relative;}' +
+      'li:before{content:"•";position:absolute;left:0;color:#3b3486;font-weight:700;}' +
+      '.nm{font-size:12pt;}.rl{font-size:9pt;color:#3b3486;font-weight:600;}.tt{font-size:9pt;color:#666;}' +
+      '.sl{font-weight:600;color:#555;font-size:9.5pt;}.sep{color:#aaa;}' +
+      '.pc{white-space:nowrap;}.pc.done{color:#888;text-decoration:line-through;}.u{color:#c0392b;}' +
+      'i{color:#666;font-size:9.5pt;}' +
+      '.foot{margin-top:8px;font-size:9pt;color:#666;}' +
+      '.no-print{margin-bottom:12px;}.no-print button{font-size:11pt;padding:6px 14px;cursor:pointer;}' +
+      '@media print{.no-print{display:none;}body{padding:0;}}' +
+      '</style></head><body><div class="no-print"><button onclick="window.print()">Imprimir</button></div>' +
+      '<h1>Reparto de inclusión · ' + xmlEscape(longDate(r.dateKey)) + ' (' + day + ')</h1>' +
+      '<p class="meta">POST: <b>' + xmlEscape(r.post || "—") + '</b> · Tarde 2: <b>' + xmlEscape(r.tarde2 || "—") + '</b>' +
+      ((r.necroPersons || []).length ? ' · Autopsia: ' + xmlEscape(r.necroPersons.join(", ")) : '') +
+      ' · ' + nPieces + ' piezas · ‼ urgente · ☐ por incluir · ☑ incluida</p>' +
+      '<ul>' + lines + '</ul>' +
+      '<p class="foot">Generado el ' + esDate(todayKey()) + (state.me ? ' por ' + xmlEscape(state.me) : '') + '.</p></body></html>';
+  }
+  document.getElementById("print-a4-btn").addEventListener("click", function () {
+    if (!state.result) return;
+    var html = repartoPrintHtml(state.result), w = null;
+    try { w = window.open("", "_blank"); } catch (e) { w = null; }
+    if (w && w.document) { w.document.open(); w.document.write(html); w.document.close(); }
+    else offerDownload("reparto_" + state.result.dateKey + ".html", html, "text/html;charset=utf-8");
   });
   document.getElementById("generate-image-btn").addEventListener("click", function () {
     if (state.result) generateImageExport(state.result);
