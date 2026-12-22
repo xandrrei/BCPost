@@ -512,6 +512,24 @@
   .prev-more-box label { display: flex; align-items: center; gap: 6px; font-size: 0.84rem; }
   .pm-clin-row { display: flex; gap: 6px; }
   .pm-clin-row input { flex: 1; }
+  .tab-help { margin-left: auto; }
+  .help-card { max-width: 880px; }
+  .help-search { width: 100%; font-size: 1rem; padding: 10px 12px; margin: 8px 0 14px; border: 1px solid var(--line); border-radius: 10px; }
+  .help-sec { margin: 0 0 20px; }
+  .help-sec h4 { font-family: "Newsreader", serif; font-size: 1.15rem; margin: 0 0 8px; color: var(--hema-strong); }
+  .help-sec p, .help-sec li { font-size: 0.9rem; line-height: 1.5; }
+  .help-flow { padding-left: 20px; margin: 0 0 8px; }
+  .help-flow li { margin-bottom: 6px; }
+  .help-tips { list-style: none; padding: 0; margin: 0; }
+  .help-tips li { padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .help-tips li:last-child { border-bottom: none; }
+  .help-tips code { font-size: 0.84rem; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+  .help-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .help-sec details { border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; margin-bottom: 6px; background: var(--surface); }
+  .help-sec details summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+  .help-sec details p { margin: 8px 0 2px; }
+  .help-hidden { display: none !important; }
+  .help-none { color: var(--ink-soft); font-style: italic; }
   .rec-check { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); margin-right: 8px; cursor: pointer; }
   .dd-item.rec { background: var(--good-soft); }
   .dd-item.intraop, .prev-item.intraop { box-shadow: inset 4px 0 0 var(--warn); }
@@ -595,6 +613,7 @@
     <button class="tab" data-panel="pendientes">Piezas por incluir</button>
     <button class="tab" data-panel="planning">Planning</button>
     <button class="tab" data-panel="org">Organización de inclusión</button>
+    <button class="tab tab-help" data-panel="ayuda">❓ Ayuda</button>
   </div>
 
   <!-- CONSULTA -->
@@ -907,6 +926,15 @@
       <h2 style="font-size:1.1rem; color:var(--ink-soft);">Planning<span id="plan-title" class="pp-date"></span></h2>
       <p class="settings-note" style="margin:4px 0 0;">Para cambios puntuales (un cambio de guardia, una autopsia, un festivo, una rotación) edítalo aquí directamente: se guarda en la carpeta compartida y lo ven todos en un minuto. Cada día cambiado indica quién lo cambió y cuándo.</p>
     </div>
+    <div class="card" style="margin:14px 0 0;">
+      <h3>Importar el cuadro de rotaciones (Excel)</h3>
+      <p class="settings-note">El Excel con las rotaciones de todos los residentes (el «perpetuo»). Se leen las de este mes en adelante, solo de los residentes que hay ahora, y se rellenan las rotaciones de cada mes (también la de NECRO y quién repite). Casi no cambia: vuelve a importarlo solo cuando haya cambios. Con la carpeta compartida conectada, lo ven todos.</p>
+      <div class="planning-io-row">
+        <label class="btn btn-primary btn-sm" for="rot-file">Importar cuadro de rotaciones (Excel)</label>
+        <input type="file" id="rot-file" accept=".xlsx,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>
+      </div>
+      <div id="rot-status" class="planning-status"></div>
+    </div>
     <div class="card" style="margin:14px 0 18px;">
       <h3>Importar el planning de un mes (PDF o Excel)</h3>
       <div class="planning-io">
@@ -977,6 +1005,97 @@
   </section>
 
   <!-- ORGANIZACIÓN DE INCLUSIÓN -->
+  <!-- AYUDA -->
+  <section id="panel-ayuda" class="panel">
+    <div class="card help-card">
+      <h3>Ayuda</h3>
+      <div class="card-sub">Cómo funciona la web, trucos para ir más rápido y respuestas a las dudas más comunes. Escribe abajo para buscar.</div>
+      <input type="search" id="help-search" class="help-search" placeholder="Buscar en la ayuda (p. ej. biopsia, decal, autopsia, colores…)" aria-label="Buscar en la ayuda">
+      <p class="help-none" id="help-none" hidden>No hay nada con esa palabra. Prueba con otra.</p>
+
+      <div class="help-sec" data-sec="1">
+        <h4>Cómo funciona, en 1 minuto</h4>
+        <ol class="help-flow">
+          <li><b>Día 1 · DÍA.</b> Quien está de día apunta en la pestaña <b>DÍA</b> las piezas que espera de quirófano: iniciales, edad, sexo, tipo de pieza, hora y la información clínica. Cuando llegan, las marca como <b>Recibida</b>.</li>
+          <li><b>Día 2 · POST.</b> Quien está de POST abre la pestaña <b>POST</b>: arriba salen las <b>previstas del día anterior</b> (ya marcadas). Pulsa «Añadir las recibidas al reparto», añade las que no estaban previstas (urgencias, técnico…) y pulsa <b>Calcular reparto</b>.</li>
+          <li><b>Reparto.</b> La web reparte por tiempo: cada residente de rotación se queda sus piezas y el resto se reparte entre POST, Tarde 2 y quien pueda ayudar, según el planning del día.</li>
+          <li><b>Cada residente</b> ve su lista de trabajo desde su ordenador y marca las piezas como <b>incluidas</b>. Lo que no se incluya pasa solo al día siguiente.</li>
+        </ol>
+        <p>Todo se comparte a través de la <b>carpeta compartida del servicio</b> (en la pestaña DÍA). Sin la carpeta, cada ordenador solo ve lo suyo.</p>
+      </div>
+
+      <div class="help-sec" data-sec="2">
+        <h4>Qué hay en cada pestaña</h4>
+        <details><summary>DÍA · piezas previstas</summary>
+          <p>Para quien está de día. El campo <b>«De día»</b> sale del planning y se puede cambiar (se cambia también en el planning). Cada prevista lleva iniciales del paciente (solo se ven en DÍA), edad, sexo, especialidad, tipo de pieza, <b>hora de la cirugía</b>, neoadyuvancia, <b>posible intraoperatoria</b> y la información clínica/SAP. Las posibles intraop salen primero con ⚠️.</p>
+          <p>La casilla <b>Recibida</b> deja apuntado cuándo llegó cada pieza y quién la recibió. «Ver / imprimir la lista» abre la tabla del día para imprimirla.</p>
+        </details>
+        <details><summary>POST · reparto del día</summary>
+          <p>Fecha del reparto (por defecto <b>hoy</b>), quién está de POST, Tarde 2 y Día, quién tiene <b>autopsia</b>, las <b>previstas del día anterior</b>, el formulario <b>Añadir pieza</b>, las piezas pendientes de repartir y el <b>reparto</b> con la lista de cada residente.</p>
+          <p>En cada pieza del reparto: casilla de <b>incluida</b>, casilla de <b>descalcificación</b>, nº de biopsia, botón <b>📋</b> para copiar el preformato de la descripción macroscópica, información clínica (ⓘ) y notas.</p>
+        </details>
+        <details><summary>Piezas por incluir</summary>
+          <p>Todo lo que queda pendiente en el servicio, con filtros por residente, especialidad, descalcificación y piezas atrasadas, y el historial de quién ha tenido cada pieza. También las previstas que se apartaron (técnico, cancelada…), que se pueden <b>recuperar</b> durante 14 días.</p>
+        </details>
+        <details><summary>Planning</summary>
+          <p>Las guardias de cada mes (DÍA, POST, Tarde 2, Out, festivos) y las <b>rotaciones</b> de cada especialidad. Se importa el <b>planning mensual</b> (PDF o Excel) y, una sola vez, el <b>cuadro de rotaciones</b> (Excel). Todo se puede cambiar a mano y queda guardado en la carpeta.</p>
+        </details>
+        <details><summary>Organización de inclusión</summary>
+          <p>Reserva de <b>campanas</b> de 9 a 20h. «Reservar campanas según el reparto» asigna a cada residente el tiempo de sus piezas por la mañana, en sus franjas preferidas; por la tarde, Campana 1 para POST y Campana 2 para Tarde 2. Se pueden hacer reservas a mano, también para días futuros.</p>
+        </details>
+        <details><summary>Consulta</summary>
+          <p>La tabla de tiempos medios de inclusión por especialidad y tipo de pieza, que es lo que usa la web para repartir.</p>
+        </details>
+      </div>
+
+      <div class="help-sec" data-sec="3">
+        <h4>Trucos para ir más rápido</h4>
+        <ul class="help-tips">
+          <li><b>Nº de biopsia: escribe solo el número.</b> «13» se convierte en <code>B26-000013</code> (con el año del día). También vale «26-13», «b26 13» o el número completo. Si no sabes el número, déjalo vacío.</li>
+          <li><b>Letras de bote:</b> «13 A» → <code>B26-000013-A</code>; «13 A/B» → <code>B26-000013-A/B</code>.</li>
+          <li><b>Varios botes de un caso a la vez:</b> en «Añadir pieza», pulsa «+ Varios botes de este caso» y pon el ganglio en la L, la grasa en la C, la vesícula en la F… y se añaden todos juntos con el mismo número.</li>
+          <li><b>«¿Quién eres?»</b> recuerda tu nombre: solo pulsa <b>Intro</b>.</li>
+          <li><b>Fecha del reparto:</b> «22/12» sin año ya vale. «Hoy» vuelve a hoy y «Siguiente día →» salta al siguiente laborable para repartir por adelantado.</li>
+          <li><b>Previstas:</b> salen todas marcadas; desmarca solo las que no han llegado y pulsa «Añadir las recibidas al reparto». Si te equivocas, «Deshacer: quitar del reparto».</li>
+          <li><b>«Más datos»</b> en una prevista: compleja, urgente, no tumoral, nota y más información clínica antes de pasarla al reparto.</li>
+          <li><b>Adjuntas de técnico:</b> especialidad <b>TEC</b>, pon cuántas hay en total (10 min cada una por defecto) y ya.</li>
+          <li><b>📋 Preformato:</b> un clic copia la descripción macroscópica de esa pieza; pégala en el programa con Ctrl+V. Con <b>▾</b> eliges otro preformato.</li>
+          <li><b>Te olvidaste de marcar algo ayer:</b> márcalo en el reparto de ayer y deja de salir como pendiente hoy.</li>
+          <li><b>Ventanas:</b> Intro confirma y Escape cancela.</li>
+          <li><b>Tu emoji:</b> pulsa el animal junto a tu nombre, arriba, para cambiarlo.</li>
+          <li><b>Información clínica:</b> pulsa ⓘ en la pieza para verla entera y añadir algo.</li>
+          <li><b>Tras una actualización de la web</b>, si algo no cambia, recarga con <b>Ctrl+F5</b>.</li>
+        </ul>
+      </div>
+
+      <div class="help-sec" data-sec="4">
+        <h4>Colores y avisos</h4>
+        <ul class="help-tips">
+          <li><span class="help-dot" style="background:var(--good)"></span><b>Verde:</b> pieza nueva (del día anterior). En las <b>no tumorales</b>, hasta 1 día de atraso.</li>
+          <li><span class="help-dot" style="background:var(--warn)"></span><b>Naranja:</b> 1–3 días de atraso (no tumorales: 2–5).</li>
+          <li><span class="help-dot" style="background:var(--crit)"></span><b>Rojo:</b> más de 3 días (no tumorales: más de 5), o urgente con algún día de atraso (sale además un aviso arriba).</li>
+          <li><span class="help-dot" style="background:var(--hema)"></span><b>Morado:</b> urgente nueva (protocolo linfoma, neuro o marcada como urgente).</li>
+          <li><b>⏳ n d:</b> días de atraso. El primer día en el reparto de POST no cuenta como atraso.</li>
+          <li><b>Borde discontinuo:</b> pieza en descalcificación. Avisa a los 5 días, luego cada 2 y cada día desde el día 10.</li>
+          <li><b>⚠️ Posible intraop</b> en las previstas de DÍA.</li>
+        </ul>
+      </div>
+
+      <div class="help-sec" data-sec="5">
+        <h4>Preguntas frecuentes</h4>
+        <details><summary>No veo lo que ha puesto otra persona</summary><p>Comprueba que la <b>carpeta compartida</b> está conectada en tu ordenador (pestaña DÍA) y que usas Edge o Chrome. La web se actualiza sola cada minuto; si no, recarga la página.</p></details>
+        <details><summary>¿Qué pasa con las piezas que no se incluyen?</summary><p>Al día siguiente laborable (el lunes recoge las del viernes): las de POST y Tarde 2 vuelven al reparto general y cuentan horas; las de los demás siguen con su residente, sin contar horas. Suman días de atraso.</p></details>
+        <details><summary>¿Cómo cuenta la descalcificación?</summary><p>Mientras está en decal cuenta 0 minutos. El día que se quita la casilla (se talla), cuenta su tiempo entero y sigue siendo de quien la empezó.</p></details>
+        <details><summary>¿Qué pasa si alguien tiene autopsia?</summary><p>Márcalo en «Autopsia hoy» en POST. Quien rota en NECRO y tiene autopsia no recibe piezas del reparto general. Los demás, con autopsia, incluyen como mucho 2h de su rotación; lo que sobra va al reparto.</p></details>
+        <details><summary>¿Por qué POST recibe menos que Tarde 2?</summary><p>Tarde 2 entra a las 16h y tiene toda la tarde; POST recibe el reparto más tarde, así que Tarde 2 asume aproximadamente 1h más del reparto general.</p></details>
+        <details><summary>¿Quién se queda cada pieza?</summary><p>Quien rota en esa especialidad (primera rotación) se queda sus piezas. Si un caso tiene varios botes, la web pregunta cuál incluye quien rota y el resto va al reparto. Quien <b>repite</b> rotación solo las incluye los días que está de POST o Tarde 2. Neuro (NR) va a quien rota en neuro; hemato (protocolo linfoma) a POST por la mañana; las <b>amputaciones de miembro</b>, siempre a Tarde 2.</p></details>
+        <details><summary>Este mes no tiene planning</summary><p>Se puede trabajar igual: en POST elige a mano quién está de POST, Tarde 2 y Día, o importa el planning en la pestaña Planning.</p></details>
+        <details><summary>¿Dónde se guardan los datos de los pacientes?</summary><p>En tu navegador y en la carpeta compartida de la red del hospital; nunca en GitHub. Las iniciales solo se ven en DÍA (en POST solo edad y sexo). Todo se borra solo a los 14 días.</p></details>
+        <details><summary>Me he equivocado al pasar una prevista o al marcar algo</summary><p>Casi todo se puede deshacer: «Deshacer: quitar del reparto» en las previstas, desmarcar «incluida», recuperar previstas apartadas en «Piezas por incluir», o volver a «Calcular reparto» (respeta lo ya marcado, pero rehace las asignaciones).</p></details>
+      </div>
+    </div>
+  </section>
+
   <section id="panel-org" class="panel">
     <div class="grid-2">
       <div>
@@ -1345,7 +1464,7 @@
     "2027-05": { owners: { "ORL": "Altuna", "MAMA": "Raquel (repite)", "END": "Juan", "GINE B": "Sílvia" }, necro: "" }
   };
   // Especialidades que nunca se asignan a un residente de rotación (van a POST por la mañana).
-  var NO_OWNER_SPECIALTIES = ["HEM", "NR", "TÉCNICO"];
+  var NO_OWNER_SPECIALTIES = ["HEM", "TÉCNICO"]; // NR sí: quien rota en neuro incluye sus piezas
   function parseOwnerEntry(str) {
     var m = String(str || "").trim().match(/^([^()]+?)\s*(?:\(([^)]*)\))?\s*$/);
     if (!m) return null;
@@ -1510,6 +1629,31 @@
       document.getElementById("panel-" + t.dataset.panel).classList.add("active");
     });
   });
+
+  // ---------- Ayuda: buscador ----------
+  (function () {
+    var inp = document.getElementById("help-search");
+    if (!inp) return;
+    var panel = document.getElementById("panel-ayuda");
+    var norm = function (t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); };
+    inp.addEventListener("input", function () {
+      var q = norm(inp.value.trim()), any = false;
+      panel.querySelectorAll(".help-sec").forEach(function (sec) {
+        var secHit = false;
+        sec.querySelectorAll("details, .help-tips li, .help-flow li, .help-sec > p").forEach(function (el) {
+          var hit = !q || norm(el.textContent).indexOf(q) !== -1;
+          el.classList.toggle("help-hidden", !hit);
+          if (el.tagName === "DETAILS") el.open = !!q && hit;
+          if (hit) secHit = true;
+        });
+        var titleHit = q && norm(sec.querySelector("h4").textContent).indexOf(q) !== -1;
+        if (titleHit) { sec.querySelectorAll(".help-hidden").forEach(function (el) { el.classList.remove("help-hidden"); }); secHit = true; }
+        sec.classList.toggle("help-hidden", !secHit);
+        if (secHit) any = true;
+      });
+      document.getElementById("help-none").hidden = any;
+    });
+  })();
 
   // ---------- Consulta tab ----------
   var espChipsEl = document.getElementById("esp-chips");
@@ -4694,6 +4838,132 @@
     return rows;
   }
 
+  // ===== Cuadro de rotaciones (Excel «perpetuo»): residentes en columnas, un mes por fila =====
+  // Códigos → especialidad de la web. NEC = rotación de NECRO. El resto (HEM, NF/NEF, DERMA, CITO,
+  // PEDIA, EXT, Dx, LAB, MOL, PM…) no incluye. «X/Y» o «X-Y»: X la 1ª quincena, Y la 2ª.
+  var ROT_CODES = { "MAM": "MAMA", "M": "MAMA", "MAMA": "MAMA", "U": "URO", "URO": "URO", "CCB": "ORL", "ORL": "ORL",
+    "GIN": "GINE A", "GA": "GINE A", "GB": "GINE B", "FET": "GINE B", "CP": "CAR", "PUL": "PUL", "D": "DIG", "DIG": "DIG",
+    "HIG": "HIG", "END": "END", "LOC": "LOC", "NR": "NR", "NEU": "NR", "NEC": "NECRO" };
+  function rotCode(c) { return ROT_CODES[String(c || "").toUpperCase().replace(/[^A-Z]/g, "")] || ""; }
+  function residentFromHeader(h) {
+    var t = normText(h).replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean);
+    if (!t.length) return "";
+    var hit = RESIDENT_MASTER.filter(function (n) { return t.indexOf(normText(n)) !== -1; });
+    return hit.length === 1 ? hit[0] : "";
+  }
+  function parseRotationCuadro(sheets, fromKey) {
+    var best = null;
+    sheets.forEach(function (sh) {
+      var rows = sh.rows || [];
+      for (var r = 0; r < Math.min(rows.length, 40); r++) {
+        var cols = {};
+        (rows[r] || []).forEach(function (v, c) { var n = residentFromHeader(v); if (n) (cols[n] = cols[n] || []).push(c); });
+        if (Object.keys(cols).length >= 3 && (!best || Object.keys(cols).length > Object.keys(best.cols).length)) best = { sheet: sh, hr: r, cols: cols };
+      }
+    });
+    if (!best) throw new Error("No encuentro la fila con los nombres de los residentes en columnas.");
+    var months = []; // { key, cells: [...] }
+    var rows = best.sheet.rows;
+    for (var r = best.hr + 1; r < rows.length; r++) {
+      var row = rows[r] || [], y = null, m0 = -1;
+      row.forEach(function (v) {
+        var n = parseInt(v, 10);
+        if (y === null && /^\s*20\d{2}(\.0+)?\s*$/.test(String(v))) y = n;
+        if (m0 === -1 && typeof v === "string") { var i = MONTH_NAMES.map(normText).indexOf(normText(v)); if (i !== -1) m0 = i; }
+      });
+      if (y === null || m0 === -1) continue;
+      months.push({ key: y + "-" + pad2(m0 + 1), row: row });
+    }
+    months.sort(function (a, b) { return a.key < b.key ? -1 : a.key > b.key ? 1 : 0; });
+    if (!months.length) throw new Error("No encuentro filas con año y mes.");
+    // Si un nombre sale en dos columnas (p. ej. una antigua y una actual), vale la que tiene datos desde ahora.
+    var colOf = {}, warnings = [];
+    Object.keys(best.cols).forEach(function (n) {
+      var cs = best.cols[n].map(function (c) {
+        return { c: c, n: months.filter(function (m) { return m.key >= fromKey && String(m.row[c] || "").trim(); }).length };
+      }).sort(function (a, b) { return b.n - a.n; });
+      if (cs[0].n) colOf[n] = cs[0].c;
+      if (cs.length > 1 && cs[1].n) warnings.push(n + " sale en dos columnas con datos: uso la que tiene más meses.");
+    });
+    // Rotaciones de cada residente mes a mes (con quincenas) y si repite.
+    var perRes = {};
+    Object.keys(colOf).forEach(function (n) {
+      var seenBefore = {}, lastMonthOf = {};
+      perRes[n] = months.map(function (m, mi) {
+        var raw = String(m.row[colOf[n]] || "").trim();
+        var parts = raw.split(/[\/\-]/).map(function (x) { return x.trim(); }).filter(Boolean);
+        var halves = parts.length === 2 ? [{ code: parts[0], from: 1, to: 15 }, { code: parts[1], from: 16, to: 31 }] : parts.length === 1 ? [{ code: parts[0], from: 1, to: 31 }] : [];
+        var out = [];
+        halves.forEach(function (h) {
+          var esp = rotCode(h.code);
+          if (!esp) return;
+          var prev = out.filter(function (o) { return o.esp === esp; })[0];
+          if (prev) { prev.to = h.to; return; }
+          out.push({ esp: esp, from: h.from, to: h.to, repeat: false });
+        });
+        out.forEach(function (o) {
+          var contiguous = lastMonthOf[o.esp] === mi - 1;
+          if (!contiguous) { o.repeat = !!seenBefore[o.esp]; seenBefore[o.esp + "#rep"] = o.repeat; }
+          else o.repeat = !!seenBefore[o.esp + "#rep"];
+          seenBefore[o.esp] = true;
+          lastMonthOf[o.esp] = mi;
+        });
+        return out;
+      });
+    });
+    // Meses de ahora en adelante (hasta el último en que algún residente actual tiene algo).
+    var result = {};
+    months.forEach(function (m, mi) {
+      if (m.key < fromKey) return;
+      var owners = {}, necro = [];
+      Object.keys(perRes).forEach(function (n) {
+        perRes[n][mi].forEach(function (o) {
+          var e = { name: n, from: o.from, to: o.to, repeat: o.repeat && o.esp !== "NECRO" };
+          if (o.esp === "NECRO") { necro.push(n); return; }
+          owners[o.esp] = (owners[o.esp] ? owners[o.esp] + ", " : "") + formatOwnerEntry(e);
+        });
+      });
+      var any = Object.keys(colOf).some(function (n) { return String(m.row[colOf[n]] || "").trim(); });
+      if (any) result[m.key] = { owners: owners, necro: necro[0] || "" };
+      if (necro.length > 1) warnings.push(m.key + ": " + necro.join(" y ") + " en NECRO a la vez; uso " + necro[0] + ".");
+    });
+    return { months: result, residents: Object.keys(colOf), warnings: warnings };
+  }
+  function importRotationFile(file) {
+    var st = document.getElementById("rot-status");
+    var show = function (kind, html) { st.className = "planning-status " + kind; st.innerHTML = html; };
+    show("warn", "Leyendo «" + escHtml(file.name) + "»…");
+    file.arrayBuffer().then(function (buf) {
+      var bytes = new Uint8Array(buf);
+      var isZip = bytes.length > 4 && bytes[0] === 0x50 && bytes[1] === 0x4b;
+      if (isZip) return readXlsxSheets(bytes);
+      return [{ name: "CSV", rows: parseCsv(new TextDecoder("utf-8").decode(bytes)) }];
+    }).then(function (sheets) {
+      var fromKey = todayKey().slice(0, 7);
+      var res = parseRotationCuadro(sheets, fromKey);
+      var keys = Object.keys(res.months).sort();
+      // hasta el último mes en que alguien de ahora incluye algo (los meses vacíos del final no se crean)
+      var withRot = keys.filter(function (k) { return Object.keys(res.months[k].owners).length || res.months[k].necro; });
+      if (withRot.length) keys = keys.filter(function (k) { return k <= withRot[withRot.length - 1]; });
+      if (!keys.length) throw new Error("No hay rotaciones de este mes en adelante para los residentes actuales.");
+      keys.forEach(function (mk) {
+        ensureMonth(mk);
+        state.ownersByMonth[mk] = Object.assign({}, res.months[mk].owners);
+        state.necroRotationByMonth[mk] = res.months[mk].necro;
+        planTouchOwners(mk);
+      });
+      persist();
+      refreshAfterPlanningChange();
+      var lab = function (k) { return MONTH_NAMES[+k.slice(5) - 1].toLowerCase() + " " + k.slice(0, 4); };
+      show("ok", "Rotaciones importadas de <b>" + lab(keys[0]) + "</b> a <b>" + lab(keys[keys.length - 1]) + "</b> (" + keys.length + " meses) para " + res.residents.join(", ") + ". Revisa cada mes abajo, en «Rotaciones del mes»." +
+        (res.warnings.length ? "<br>" + res.warnings.map(escHtml).join("<br>") : ""));
+    }).catch(function (err) { show("error", escHtml(err && err.message ? err.message : String(err))); });
+  }
+  document.getElementById("rot-file").addEventListener("change", function (ev) {
+    var f = ev.target.files && ev.target.files[0];
+    if (f) importRotationFile(f);
+    ev.target.value = "";
+  });
   function importPlanningFile(file) {
     showPlanningStatus("warn", "Leyendo «" + escHtml(file.name) + "»…");
     file.arrayBuffer().then(function (buf) {
