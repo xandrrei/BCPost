@@ -3507,6 +3507,19 @@
     if (state.result) generateExcel(state.result);
   });
   // ===== Reparto en lista corta para imprimir en A4 =====
+  // Ajusta el reparto impreso a una sola hoja A4: prueba 2 columnas y luego 3, reduciendo el
+  // tamaño poco a poco. Si ni así cabe, deja POST y Tarde 2 (que van primero) en la primera hoja.
+  var FIT_SCRIPT = '<style id="pg">@page{size:A4 portrait;margin:8mm;}</style><scr' + 'ipt>(function(){' +
+    'var f=document.getElementById("fit"),g=f.querySelector(".grid"),pg=document.getElementById("pg");' +
+    'function mmpx(v){var d=document.createElement("div");d.style.cssText="position:absolute;visibility:hidden;width:1px;height:"+v+"mm";document.body.appendChild(d);var x=d.getBoundingClientRect().height;d.remove();return x;}' +
+    // [orientación, ancho útil, alto útil, columnas, zoom mínimo]
+    'var tries=[["portrait",194,281,2,0.8],["landscape",281,194,3,0.75],["portrait",194,281,3,0.62],["landscape",281,194,4,0.5]];' +
+    'function apply(t,z){pg.textContent="@page{size:A4 "+t[0]+";margin:8mm;}";g.style.columns=t[3];f.style.zoom=z;f.style.width=(t[1]/z)+"mm";}' +
+    'function fit(){var best=null;tries.some(function(t){var H=mmpx(t[2])-3;' +
+      'for(var z=1;z>=t[4]-0.001;z-=0.025){apply(t,z);if(f.getBoundingClientRect().height<=H){best=[t[0],t[3],Math.round(z*100)];return true;}}return false;});' +
+      'if(!best){apply(tries[3],0.5);}document.body.setAttribute("data-fit",best?best.join(","):"none");}' +
+    'fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);' +
+    '})();</scr' + 'ipt>';
   function repartoPrintHtml(r) {
     var owners = state.ownersByMonth[r.monthKey] || {};
     var dayNum = dayNumFromDateKey(r.dateKey);
@@ -3568,6 +3581,7 @@
       var both = p.manana.length && p.tarde.length;
       var body = section(both ? "Mañana" : "", p.manana) + section(both ? "Tarde" : (p.tarde.length && !p.manana.length ? "" : "Tarde"), p.tarde) + section("De días anteriores", arr);
       var cls = n === r.post ? " post" : n === r.tarde2 ? " t2" : "";
+      if (all.length + arr.length <= 8) cls += " small";
       return '<div class="card' + cls + '"><div class="hd"><span class="nm">' + xmlEscape(n) + '</span>' +
         role.map(function (x) { return '<span class="chip">' + xmlEscape(x) + '</span>'; }).join("") +
         '<span class="tt">' + xmlEscape(sm(tot)) + '</span></div><table>' + body + '</table></div>';
@@ -3575,40 +3589,40 @@
     var nPieces = names.reduce(function (a, n) { var p = r.people[n] || { manana: [], tarde: [] }; return a + p.manana.concat(p.tarde).reduce(function (b, it) { return b + (isTecItem(it) ? tecCount(it) : 1); }, 0); }, 0);
     var day = esDate(r.dateKey);
     return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Reparto ' + day + '</title><style>' +
-      '@page{size:A4;margin:10mm;}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
-      'body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#1d1b2e;margin:0;padding:16px;font-size:10pt;line-height:1.3;}' +
-      '.top{display:flex;align-items:center;gap:10px;background:#3b3486;color:#fff;border-radius:8px;padding:8px 12px;margin-bottom:6px;}' +
-      '.top h1{font-size:14pt;margin:0;flex:1;}.top .d{font-size:13pt;font-weight:700;}' +
-      '.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:9.5pt;margin:0 0 8px;color:#333;}.meta b{color:#3b3486;}' +
-      '.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:8.5pt;color:#555;margin-bottom:8px;}.legend span{display:inline-flex;align-items:center;gap:4px;}' +
+      '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+      'body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#1d1b2e;margin:0;padding:0;font-size:9pt;line-height:1.22;}#fit{width:194mm;margin:0 auto;}' +
+      '.top{display:flex;align-items:center;gap:10px;background:#3b3486;color:#fff;border-radius:8px;padding:5px 10px;margin-bottom:4px;}' +
+      '.top h1{font-size:12pt;margin:0;flex:1;}.top .d{font-size:11pt;font-weight:700;}' +
+      '.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:9pt;margin:0 0 4px;color:#333;}.meta b{color:#3b3486;}' +
+      '.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:7.5pt;color:#555;margin-bottom:5px;}.legend span{display:inline-flex;align-items:center;gap:4px;}' +
       '.sw{display:inline-block;width:10px;height:10px;border-radius:2px;}' +
-      '.grid{columns:2;column-gap:10px;}' +
-      '.card{break-inside:avoid;border:1px solid #d6d3e8;border-radius:8px;margin:0 0 10px;overflow:hidden;display:inline-block;width:100%;}' +
+      '.grid{columns:2;column-gap:7px;}' +
+      '.card{border:1px solid #d6d3e8;border-radius:6px;margin:0 0 6px;display:block;width:100%;}.card.small{break-inside:avoid;}.hd{break-after:avoid;border-radius:5px 5px 0 0;}tr{break-inside:avoid;}' +
       '.card.post .hd{background:#3b3486;color:#fff;}.card.t2 .hd{background:#6a62b8;color:#fff;}' +
-      '.hd{display:flex;align-items:center;flex-wrap:wrap;gap:4px;background:#ecebf6;padding:5px 8px;}' +
-      '.nm{font-weight:700;font-size:11.5pt;margin-right:4px;}' +
+      '.hd{display:flex;align-items:center;flex-wrap:wrap;gap:4px;background:#ecebf6;padding:3px 7px;}' +
+      '.nm{font-weight:700;font-size:10.5pt;margin-right:4px;}' +
       '.chip{font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.03em;border:1px solid currentColor;border-radius:10px;padding:0 6px;opacity:.85;}' +
       '.tt{margin-left:auto;font-weight:700;font-size:10pt;}' +
-      'table{width:100%;border-collapse:collapse;}td{padding:3px 6px;border-top:1px solid #eee;vertical-align:top;}' +
-      '.ck{width:16px;font-size:11pt;padding-right:0;color:#3b3486;}.ref{white-space:nowrap;font-family:Consolas,monospace;font-size:8.5pt;color:#555;width:1%;}' +
-      '.pz{position:relative;padding-left:10px;}.mn{text-align:right;white-space:nowrap;color:#666;font-size:8.5pt;width:1%;}' +
+      'table{width:100%;border-collapse:collapse;}td{padding:1.5px 5px;border-top:1px solid #eee;vertical-align:top;}' +
+      '.ck{width:16px;font-size:11pt;padding-right:0;color:#3b3486;}.ref{white-space:nowrap;font-family:Consolas,monospace;font-size:7.5pt;color:#555;width:1%;}' +
+      '.pz{position:relative;padding-left:10px;}.mn{text-align:right;white-space:nowrap;color:#666;font-size:7.5pt;width:1%;}' +
       '.bar{position:absolute;left:0;top:3px;bottom:3px;width:3px;border-radius:2px;}' +
       '.c-green{background:#2e9e5b;}.c-orange{background:#e08a00;}.c-red{background:#e3262f;}.c-purple{background:#7b3fc4;}.c-tec{background:#8a8a99;}' +
-      '.sec td{background:#f7f6fc;font-size:8pt;font-weight:700;text-transform:uppercase;color:#6a62b8;letter-spacing:.04em;padding:2px 6px;}' +
+      '.sec td{background:#f7f6fc;font-size:8pt;font-weight:700;text-transform:uppercase;color:#6a62b8;letter-spacing:.04em;padding:1px 5px;}' +
       '.tg{display:inline-block;font-size:7.5pt;font-weight:700;border-radius:3px;padding:0 4px;background:#eee;color:#444;vertical-align:1px;}' +
       '.tg.urg{background:#e3262f;color:#fff;}.d-orange{background:#fde7c2;color:#8a5200;}.d-red{background:#fbd3d5;color:#a1141b;}.d-green{background:#d7f0e1;color:#1d6b3d;}.d-purple{background:#e9dcf8;color:#5a2b96;}' +
       'tr.tec td{background:#fafafa;}tr.done td{color:#999;}tr.done .pz{text-decoration:line-through;}' +
       '.foot{margin-top:4px;font-size:8pt;color:#777;}' +
       '.no-print{margin-bottom:12px;}.no-print button{font-size:11pt;padding:6px 14px;cursor:pointer;}' +
       '@media print{.no-print{display:none;}body{padding:0;}}' +
-      '</style></head><body><div class="no-print"><button onclick="window.print()">Imprimir</button></div>' +
+      '</style></head><body><div class="no-print" style="padding:10px"><button onclick="window.print()">Imprimir</button></div><div id="fit">' +
       '<div class="top"><h1>Reparto de inclusión</h1><span class="d">' + xmlEscape(longDate(r.dateKey)) + ' · ' + day + '</span></div>' +
       '<div class="meta"><span>POST: <b>' + xmlEscape(r.post || "—") + '</b></span><span>Tarde 2: <b>' + xmlEscape(r.tarde2 || "—") + '</b></span>' +
       ((r.necroPersons || []).length ? '<span>Autopsia: <b>' + xmlEscape(r.necroPersons.join(", ")) + '</b></span>' : '') +
       '<span><b>' + nPieces + '</b> piezas</span></div>' +
       '<div class="legend"><span><i class="sw c-green"></i>nueva</span><span><i class="sw c-purple"></i>urgente</span><span><i class="sw c-orange"></i>atraso</span><span><i class="sw c-red"></i>mucho atraso</span><span><i class="sw c-tec"></i>técnico</span><span>☐ por incluir · ☑ incluida</span></div>' +
       '<div class="grid">' + cards + '</div>' +
-      '<p class="foot">Generado el ' + esDate(todayKey()) + (state.me ? ' por ' + xmlEscape(state.me) : '') + '.</p></body></html>';
+      '<p class="foot">Generado el ' + esDate(todayKey()) + (state.me ? ' por ' + xmlEscape(state.me) : '') + '.</p></div>' + FIT_SCRIPT + '</body></html>';
   }
 
   document.getElementById("print-a4-btn").addEventListener("click", function () {
